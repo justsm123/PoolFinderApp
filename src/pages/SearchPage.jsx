@@ -1,14 +1,15 @@
-import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import Navbar from '../components/layout/Navbar';
+import { useEffect, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import Footer from '../components/layout/Footer';
-import SearchSidebar from '../components/search/SearchSidebar';
+import Navbar from '../components/layout/Navbar';
 import SearchResults from '../components/search/SearchResults';
+import SearchSidebar from '../components/search/SearchSidebar';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
 import { usePoolSearchContext } from '../context/PoolSearchContext';
 
 const SearchPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { state } = useLocation();
+  const [searchParams] = useSearchParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [locQuery, setLocQuery] = useState(searchParams.get('q') || '');
 
@@ -28,14 +29,36 @@ const SearchPage = () => {
 
   // Sync URL query param on mount and when it changes
   useEffect(() => {
-    const q = searchParams.get('q') || '';
+    const q = searchParams.get('region') || searchParams.get('q') || '';
+    if (searchParams.has('region')) resetFilters();
     setLocQuery(q); // eslint-disable-line react-hooks/set-state-in-effect
+    if (state?.localSearch) {
+      setLocQuery(searchName === 'All pools' ? '' : searchName);
+      return;
+    }
+    if (state?.nearby && searchName === 'My Location') return;
+    const shortcuts = {
+      type: 'types',
+      feature: 'features',
+      activity: 'activities',
+      pricing: 'pricingTypes',
+    };
+    if (
+      searchParams.has('openNow') ||
+      Object.keys(shortcuts).some((key) => searchParams.has(key))
+    ) {
+      resetFilters();
+      for (const [key, field] of Object.entries(shortcuts)) {
+        if (searchParams.has(key)) updateFilter(field, [searchParams.get(key)]);
+      }
+      if (searchParams.get('openNow') === 'true') updateFilter('openNow', true);
+    }
     searchLocation(q);
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleLocationSearch = (e) => {
     e.preventDefault();
-    setSearchParams(locQuery ? { q: locQuery } : {});
+    searchLocation(locQuery);
   };
 
   return (
@@ -84,7 +107,7 @@ const SearchPage = () => {
                   <span style={{ color: 'var(--accent-cyan)' }}>📍</span>
                   <input
                     type="text"
-                    placeholder="Enter city, country or zip code..."
+                    placeholder="Pool, city, state or ZIP"
                     value={locQuery}
                     onChange={(e) => setLocQuery(e.target.value)}
                     style={{

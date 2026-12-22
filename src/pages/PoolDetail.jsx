@@ -1,22 +1,31 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import Navbar from '../components/layout/Navbar';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import Footer from '../components/layout/Footer';
+import Navbar from '../components/layout/Navbar';
+import ActivitiesList from '../components/pool/ActivitiesList';
+import AmenitiesGrid from '../components/pool/AmenitiesGrid';
+import BookingCard from '../components/pool/BookingCard';
+import CrowdMeter from '../components/pool/CrowdMeter';
+import HoursTable from '../components/pool/HoursTable';
 import PoolGallery from '../components/pool/PoolGallery';
 import PoolInfoCard from '../components/pool/PoolInfoCard';
-import AmenitiesGrid from '../components/pool/AmenitiesGrid';
-import HoursTable from '../components/pool/HoursTable';
-import ActivitiesList from '../components/pool/ActivitiesList';
 import PricingCard from '../components/pool/PricingCard';
 import ReviewSection from '../components/pool/ReviewSection';
-import PoolCard from '../components/shared/PoolCard';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
+import PoolCard from '../components/shared/PoolCard';
 import { usePoolSearchContext } from '../context/PoolSearchContext';
 
 const PoolDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { fetchPoolById, results, pools } = usePoolSearchContext();
+  const {
+    fetchPoolById,
+    results,
+    pools,
+    favorites = [],
+    toggleFavorite,
+  } = usePoolSearchContext();
+  const isFavorited = favorites.includes(String(id));
 
   const [pool, setPool] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -96,7 +105,17 @@ const PoolDetail = () => {
   // Related pools (same type, excluding current, looking in current search results, fallback to all pools in memory)
   const sourceList = results.length > 1 ? results : pools;
   const related = sourceList
-    .filter((p) => p.type === pool.type && String(p.id) !== String(pool.id))
+    .filter(
+      (p) =>
+        p.state === pool.state &&
+        String(p.id) !== String(pool.id) &&
+        !p.example,
+    )
+    .sort(
+      (a, b) =>
+        Math.hypot(a.lat - pool.lat, a.lng - pool.lng) -
+        Math.hypot(b.lat - pool.lat, b.lng - pool.lng),
+    )
     .slice(0, 3);
 
   return (
@@ -167,20 +186,73 @@ const PoolDetail = () => {
               <span>›</span>
               <span style={{ color: '#fff' }}>{pool.name}</span>
             </div>
-            <h1
+            <div
               style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: 'clamp(1.6rem, 4vw, 2.4rem)',
-                fontWeight: 900,
-                color: '#fff',
-                marginBottom: 4,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+                gap: 20,
+                flexWrap: 'wrap',
               }}
             >
-              {pool.name}
-            </h1>
-            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.9rem' }}>
-              📍 {pool.address}
-            </p>
+              <div>
+                <h1
+                  style={{
+                    fontFamily: 'var(--font-heading)',
+                    fontSize: 'clamp(1.6rem, 4vw, 2.4rem)',
+                    fontWeight: 900,
+                    color: '#fff',
+                    marginBottom: 4,
+                  }}
+                >
+                  {pool.name}
+                </h1>
+                <p
+                  style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.9rem' }}
+                >
+                  📍 {pool.address}
+                </p>
+              </div>
+              <button
+                onClick={() => toggleFavorite(pool.id)}
+                aria-label={
+                  isFavorited ? 'Remove from favorites' : 'Save to favorites'
+                }
+                style={{
+                  background: isFavorited
+                    ? 'rgba(251, 146, 60, 0.25)'
+                    : 'rgba(255, 255, 255, 0.15)',
+                  backdropFilter: 'blur(8px)',
+                  WebkitBackdropFilter: 'blur(8px)',
+                  border: `1.5px solid ${isFavorited ? 'var(--accent-coral)' : 'rgba(255, 255, 255, 0.3)'}`,
+                  borderRadius: 'var(--radius-full)',
+                  padding: '8px 18px',
+                  color: '#fff',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  cursor: 'pointer',
+                  transition: 'var(--transition)',
+                  marginBottom: 4,
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  if (!isFavorited) e.currentTarget.style.borderColor = '#fff';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  if (!isFavorited)
+                    e.currentTarget.style.borderColor =
+                      'rgba(255, 255, 255, 0.3)';
+                }}
+              >
+                <span>
+                  {isFavorited ? '❤️ Saved to Oasis' : '🤍 Save to Oasis'}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -189,21 +261,38 @@ const PoolDetail = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: '1fr 340px',
+              gridTemplateColumns:
+                'repeat(auto-fit,minmax(min(100%,360px),1fr))',
               gap: 28,
               alignItems: 'start',
             }}
           >
             {/* Left column */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-              <PoolGallery pool={pool} />
-              <AmenitiesGrid amenities={pool.amenities} />
-              <ActivitiesList activities={pool.activities} />
-              <ReviewSection
-                reviews={pool.reviews}
-                rating={pool.rating}
-                reviewCount={pool.reviewCount}
-              />
+              {pool.example ? (
+                <>
+                  <strong>
+                    Demo listing · Prices, reviews, availability and bookings
+                    are simulated.
+                  </strong>
+                  <PoolGallery pool={pool} />
+                  <AmenitiesGrid amenities={pool.amenities} />
+                  <ActivitiesList activities={pool.activities} />
+                  <ReviewSection
+                    reviews={pool.reviews}
+                    rating={pool.rating}
+                    reviewCount={pool.reviewCount}
+                  />
+                </>
+              ) : (
+                <article className="glass-card" style={{ padding: 28 }}>
+                  <h2>{pool.features[0] ?? 'Facility'} details</h2>
+                  <p>{pool.description}</p>
+                  <a href={pool.website} target="_blank" rel="noreferrer">
+                    Visit {pool.source} ↗
+                  </a>
+                </article>
+              )}
             </div>
 
             {/* Right sidebar */}
@@ -216,48 +305,80 @@ const PoolDetail = () => {
                 top: 'calc(var(--navbar-height) + 16px)',
               }}
             >
-              <PoolInfoCard pool={pool} />
-              <HoursTable hours={pool.hours} />
-              <PricingCard pricing={pool.pricing} priceType={pool.priceType} />
+              {pool.example ? (
+                <>
+                  <PoolInfoCard pool={pool} />
+                  <CrowdMeter key={pool.id} poolId={pool.id} />
+                  <BookingCard pool={pool} />
+                  <HoursTable hours={pool.hours} />
+                  <PricingCard
+                    pricing={pool.pricing}
+                    priceType={pool.priceType}
+                  />
+                </>
+              ) : (
+                <>
+                  <a
+                    className="btn btn-primary"
+                    target="_blank"
+                    rel="noreferrer"
+                    href={
+                      'https://www.google.com/maps/dir/?api=1&destination=' +
+                      encodeURIComponent(pool.lat + ',' + pool.lng)
+                    }
+                  >
+                    Directions in Google Maps ↗
+                  </a>
+                  <p>
+                    Opens Google with the pool destination. Google can use your
+                    location according to your permissions. The pin marks the
+                    pool, not necessarily the entrance.
+                  </p>
+                </>
+              )}
               {/* CTA */}
               <div
                 style={{
-                  background:
-                    'linear-gradient(135deg, rgba(0,196,204,0.1), rgba(26,120,255,0.1))',
-                  border: '1px solid var(--border-accent)',
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border)',
                   borderRadius: 'var(--radius-lg)',
-                  padding: '20px',
-                  textAlign: 'center',
+                  padding: '16px 20px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
                 }}
               >
-                <p
-                  style={{
-                    fontWeight: 700,
-                    color: 'var(--text-primary)',
-                    marginBottom: 6,
-                  }}
-                >
-                  See on Map
-                </p>
-                <p
-                  style={{
-                    fontSize: '0.8rem',
-                    color: 'var(--text-muted)',
-                    marginBottom: 14,
-                  }}
-                >
-                  View location and nearby pools
-                </p>
+                <div style={{ textAlign: 'left' }}>
+                  <p
+                    style={{
+                      fontWeight: 700,
+                      color: 'var(--text-primary)',
+                      fontSize: '0.85rem',
+                      marginBottom: 2,
+                    }}
+                  >
+                    See on Map
+                  </p>
+                  <p
+                    style={{
+                      fontSize: '0.72rem',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    View nearby facilities
+                  </p>
+                </div>
                 <Link
                   to="/map"
-                  className="btn btn-primary"
+                  className="btn btn-outline btn-sm"
                   style={{
                     display: 'inline-flex',
-                    width: '100%',
-                    justifyContent: 'center',
+                    padding: '6px 14px',
+                    fontSize: '0.75rem',
                   }}
                 >
-                  🗺️ Open Map View
+                  🗺️ Map View
                 </Link>
               </div>
             </div>
@@ -275,7 +396,7 @@ const PoolDetail = () => {
                   marginBottom: 24,
                 }}
               >
-                More {pool.type} Pools
+                More swimming facilities
               </h2>
               <div
                 style={{

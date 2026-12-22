@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 
 const StarRating = ({ rating, size = 'md', showNumber = true }) => {
+  if (!rating) return null;
   const sizeClass =
     size === 'sm' ? '0.75rem' : size === 'lg' ? '1.1rem' : '0.9rem';
   const full = Math.floor(rating);

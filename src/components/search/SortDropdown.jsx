@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 
 const SORT_OPTIONS = [
+  { value: 'directory', label: 'Directory' },
   { value: 'distance', label: '📏 Distance' },
   { value: 'rating', label: '⭐ Rating' },
   { value: 'price_asc', label: '💰 Price: Low to High' },

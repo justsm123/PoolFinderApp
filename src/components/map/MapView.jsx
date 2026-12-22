@@ -1,20 +1,11 @@
-import { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import { useNavigate } from 'react-router-dom';
 import L from 'leaflet';
+import { useEffect, useState } from 'react';
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import { useNavigate } from 'react-router-dom';
 import 'leaflet/dist/leaflet.css';
-import StarRating from '../shared/StarRating';
-import Badge from '../shared/Badge';
 import PropTypes from 'prop-types';
-
-// Fix default Leaflet icon paths broken by bundlers
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl:
-    'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+import Badge from '../shared/Badge';
+import StarRating from '../shared/StarRating';
 
 // Custom HTML marker maker
 const makeIcon = (pool, isSelected) =>
@@ -48,24 +39,16 @@ const makeIcon = (pool, isSelected) =>
     popupAnchor: [25, -46],
   });
 
-// Component to fly map viewport to selected hovered marker
-const FitBounds = ({ pools: poolList }) => {
-  const map = useMap();
-  useEffect(() => {
-    if (poolList.length > 0) {
-      const bounds = poolList.map((p) => [p.lat, p.lng]);
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
-    }
-  }, [poolList, map]);
-  return null;
-};
-FitBounds.propTypes = { pools: PropTypes.array.isRequired };
-
 // Component to fit bounds to all pool markers when the search list changes
-const FitMapToPools = ({ poolList }) => {
+const FitMapToPools = ({ poolList, selectedId }) => {
   const map = useMap();
   useEffect(() => {
-    if (poolList && poolList.length > 0) {
+    const selected = poolList.find((pool) => pool.id === selectedId);
+    if (selected) {
+      map.setView([selected.lat, selected.lng], 15);
+      return;
+    }
+    if (poolList.length > 0) {
       const bounds = poolList.map((p) => [p.lat, p.lng]);
       // If only one pool, set map center directly to avoid extreme zoom in
       if (bounds.length === 1) {
@@ -74,15 +57,33 @@ const FitMapToPools = ({ poolList }) => {
         map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
       }
     }
-  }, [poolList, map]);
+  }, [poolList, selectedId, map]);
   return null;
 };
-FitMapToPools.propTypes = { poolList: PropTypes.array.isRequired };
+FitMapToPools.propTypes = {
+  selectedId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+  poolList: PropTypes.array.isRequired,
+};
 
 const MapView = ({ selectedId, onSelect, poolList = [] }) => {
   const navigate = useNavigate();
-  const [hoveredId, setHoveredId] = useState(null);
+  const [consent, setConsent] = useState(false);
 
+  if (!consent)
+    return (
+      <div className="map-consent">
+        <div>
+          <h2>Load the interactive map?</h2>
+          <p>
+            CARTO receives your IP address and the map area you view. You can
+            keep browsing the pool list without loading tiles.
+          </p>
+          <button className="btn btn-primary" onClick={() => setConsent(true)}>
+            Load map
+          </button>
+        </div>
+      </div>
+    );
   return (
     <MapContainer
       center={[20.0, 0.0]}
@@ -91,7 +92,7 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
       zoomControl={true}
     >
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; CARTO'
         url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
       />
 
@@ -102,8 +103,6 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
           icon={makeIcon(pool, pool.id === selectedId)}
           eventHandlers={{
             click: () => onSelect && onSelect(pool.id),
-            mouseover: () => setHoveredId(pool.id),
-            mouseout: () => setHoveredId(null),
           }}
         >
           <Popup>
@@ -124,7 +123,7 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
                     fontWeight: 700,
                   }}
                 >
-                  {pool.isOpenNow ? '● Open' : '● Closed'}
+                  {pool.example ? 'Demo' : (pool.features[0] ?? 'Check access')}
                 </span>
               </div>
               <h3
@@ -187,19 +186,13 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
       ))}
 
       {/* Auto zoom/pan map to match pools when they search a new location */}
-      <FitMapToPools poolList={poolList} />
-
-      {hoveredId && (
-        <FitBounds
-          pools={[poolList.find((p) => p.id === hoveredId)].filter(Boolean)}
-        />
-      )}
+      <FitMapToPools poolList={poolList} selectedId={selectedId} />
     </MapContainer>
   );
 };
 
 MapView.propTypes = {
-  selectedId: PropTypes.number,
+  selectedId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   onSelect: PropTypes.func,
   poolList: PropTypes.array,
 };

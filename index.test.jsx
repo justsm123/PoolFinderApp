@@ -1,11 +1,20 @@
 import { expect, test } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
-import App from '../src/App';
-import ReportLostItem from '../src/ReportLostItem';
+import { MemoryRouter } from 'react-router-dom';
+import FilterBar from './src/components/home/FilterBar';
 
-test('renders the main page', () => {
-  const testMessage = 'Rsbuild with React';
-  render(<App />);
-  render(<ReportLostItem />);
-  expect(screen.getByText(testMessage)).toBeInTheDocument();
+test('quick filters link to the matching search parameters', () => {
+  render(
+    <MemoryRouter>
+      <FilterBar />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('link', { name: 'Lap lanes' })).toHaveAttribute(
+    'href',
+    '/search?feature=Lap+Lanes',
+  );
+  expect(screen.getByRole('link', { name: 'Free' })).toHaveAttribute(
+    'href',
+    '/search?pricing=Free',
+  );
 });

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { filterPools } from '../data/pools';
 
 const defaultFilters = {

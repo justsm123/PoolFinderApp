@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useDirectoryPage } from '../hooks/useDirectoryPage';
+import { DirectoryPages } from '../components/shared/DirectoryPages';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import MapView from '../components/map/MapView';
 import Badge from '../components/shared/Badge';
-import StarRating from '../components/shared/StarRating';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
+import StarRating from '../components/shared/StarRating';
 import { usePoolSearchContext } from '../context/PoolSearchContext';
 
 const MapViewPage = () => {
@@ -18,7 +20,11 @@ const MapViewPage = () => {
 
   // Sync locQuery when searchName changes
   useEffect(() => {
-    if (searchName && searchName !== 'Global Discovery') {
+    if (
+      searchName &&
+      searchName !== 'All pools' &&
+      searchName !== 'My Location'
+    ) {
       setLocQuery(searchName); // eslint-disable-line react-hooks/set-state-in-effect
     }
   }, [searchName]);
@@ -28,7 +34,8 @@ const MapViewPage = () => {
     searchLocation(locQuery);
   };
 
-  const selected = results.find((p) => p.id === selectedId);
+  const pagination = useDirectoryPage(results, 48);
+  const selected = pagination.items.find((p) => p.id === selectedId);
 
   return (
     <>
@@ -91,7 +98,7 @@ const MapViewPage = () => {
                 <span style={{ fontSize: '0.9rem' }}>📍</span>
                 <input
                   type="text"
-                  placeholder="Enter city or zip..."
+                  placeholder="Pool, city, state or ZIP"
                   value={locQuery}
                   onChange={(e) => setLocQuery(e.target.value)}
                   style={{
@@ -125,8 +132,15 @@ const MapViewPage = () => {
             </p>
           </div>
 
+          <div style={{ padding: '0 12px' }}>
+            <DirectoryPages {...pagination} />
+            {pagination.pageCount > 1 && (
+              <small>Map shows this page of results.</small>
+            )}
+          </div>
           {/* Pool list */}
           <div
+            key={pagination.page}
             style={{
               overflowY: 'auto',
               flex: 1,
@@ -158,7 +172,7 @@ const MapViewPage = () => {
                 No pools found in this area. Try searching another location.
               </div>
             ) : (
-              results.map((pool) => (
+              pagination.items.map((pool) => (
                 <div
                   key={pool.id}
                   onClick={() =>
@@ -222,6 +236,9 @@ const MapViewPage = () => {
                       flexWrap: 'wrap',
                     }}
                   >
+                    <span style={{ fontSize: 12, width: '100%' }}>
+                      {pool.address}
+                    </span>
                     <Badge type={pool.type} />
                     <StarRating
                       rating={pool.rating}
@@ -242,7 +259,9 @@ const MapViewPage = () => {
                       className={pool.isOpenNow ? 'open-badge' : 'closed-badge'}
                       style={{ fontSize: '0.72rem' }}
                     >
-                      {pool.isOpenNow ? '● Open' : '● Closed'}
+                      {pool.example
+                        ? 'Demo'
+                        : (pool.features[0] ?? 'Check access')}
                     </span>
                   </div>
                 </div>
@@ -339,28 +358,9 @@ const MapViewPage = () => {
             <MapView
               selectedId={selectedId}
               onSelect={setSelectedId}
-              poolList={results}
+              poolList={pagination.items}
             />
           )}
-
-          {/* Map attribution hint */}
-          <div
-            style={{
-              position: 'absolute',
-              top: 12,
-              right: 12,
-              zIndex: 1000,
-              background: 'rgba(255, 255, 255, 0.92)',
-              backdropFilter: 'blur(10px)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '8px 14px',
-              fontSize: '0.78rem',
-              color: 'var(--text-muted)',
-            }}
-          >
-            Click a marker to see details
-          </div>
         </div>
       </div>
 

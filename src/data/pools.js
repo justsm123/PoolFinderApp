@@ -1,3 +1,6 @@
+import national from '../../public/usPools.json';
+import states from './states.json';
+import nyc from './nyc.json';
 // Mock pool data for Pool Finder App
 // 12 pools in the Atlanta, GA area
 
@@ -41,7 +44,7 @@ export const PRICING_TYPES = [
   'Hourly Rental',
 ];
 
-export const pools = [
+const examples = [
   {
     id: 1,
     name: 'Piedmont Park Aquatic Center',
@@ -775,9 +778,202 @@ export const pools = [
   },
 ];
 
-export const getFeaturedPools = () => pools.slice(0, 6);
+export const getFeaturedPools = () =>
+  ['GA', 'NY', 'CA', 'CO', 'IL', 'TX']
+    .map((code) =>
+      pools.find(
+        (pool) =>
+          pool.state === code &&
+          !pool.example &&
+          /aquatic center|natatorium|astoria pool|municipal pool/i.test(
+            pool.name,
+          ),
+      ),
+    )
+    .filter(Boolean);
 
-export const getPoolById = (id) => pools.find((p) => p.id === Number(id));
+// City of Atlanta Aquatics. Approximate address pins from US Census Geocoder.
+const atlanta = [
+  [
+    'atl-ct',
+    'C.T. Martin Natatorium',
+    '3201 Martin Luther King Jr Dr SW, Atlanta, GA 30311',
+    33.752351,
+    -84.492432,
+  ],
+  [
+    'atl-mlk',
+    'M.L. King, Jr. Recreation and Aquatic Center',
+    '110 Hilliard St NE, Atlanta, GA 30312',
+    33.756623,
+    -84.376656,
+  ],
+  [
+    'atl-rf',
+    'Rosel Fann Natatorium',
+    '365 Cleveland Ave SE, Atlanta, GA 30354',
+    33.680479,
+    -84.375835,
+  ],
+  [
+    'atl-wp',
+    'Washington Park Natatorium',
+    '102 Ollie St NW, Atlanta, GA 30314',
+    33.756726,
+    -84.421367,
+  ],
+];
+
+function publicPool(id, name, address, lat, lng, feature, source, website) {
+  return {
+    id,
+    name,
+    address,
+    lat,
+    lng,
+    type: 'Public',
+    state: source === 'NYC Parks' ? 'NY' : 'GA',
+    features: [feature],
+    activities: [],
+    amenities: [],
+    rating: 0,
+    price: null,
+    distance: null,
+    source,
+    website,
+    description:
+      feature +
+      ' pool listed by ' +
+      source +
+      '. Check seasonal access, hours and admission before visiting.',
+    priceDisplay: source,
+    gradient: 'linear-gradient(135deg,#003956,#127d94)',
+  };
+}
+
+export const pools = [
+  ...atlanta.map((row) =>
+    publicPool(
+      ...row,
+      'Indoor',
+      'Atlanta Aquatics',
+      'https://www.atlantaga.gov/government/departments/department-parks-recreation/office-of-recreation/aquatics',
+    ),
+  ),
+  // NYC Parks Open Data y5rm-wagw. Approximate polygon centers.
+  ...nyc.map(([id, name, borough, location, lat, lng]) =>
+    publicPool(
+      id,
+      name,
+      borough + ', New York, NY',
+      lat,
+      lng,
+      location,
+      'NYC Parks',
+      'https://www.nycgovparks.org/highlights/places-to-go/pools',
+    ),
+  ),
+  ...national.map(([key, name, lat, lng, state, city, zip]) => {
+    const hotel = /\b(hotel|resort|motel|inn|suites)\b/i.test(name);
+    const club = /\b(swim club|athletic club|ymca|fitness)\b/i.test(name);
+    const type = hotel
+      ? 'Hotel'
+      : club
+        ? 'Athletic Club'
+        : /\b(public|municipal|city pool)\b/i.test(name)
+          ? 'Public'
+          : /\bcommunity\b/i.test(name)
+            ? 'Community'
+            : 'Unverified';
+    const features = ['Indoor', 'Outdoor', 'Heated', 'Saltwater'].filter(
+      (tag) => name.toLowerCase().includes(tag.toLowerCase()),
+    );
+    return {
+      id: 'osm-' + key,
+      name,
+      lat,
+      lng,
+      state,
+      city,
+      zip,
+      type,
+      features,
+      address: [city, state, zip].filter(Boolean).join(', '),
+      source: 'OpenStreetMap',
+      priceDisplay: 'OSM',
+      distance: null,
+      rating: 0,
+      price: null,
+      description:
+        'Mapped swimming facility. Confirm access, fees and hours before visiting. The postal area is approximate.',
+      website:
+        'https://www.openstreetmap.org/?mlat=' +
+        lat +
+        '&mlon=' +
+        lng +
+        '#map=18/' +
+        lat +
+        '/' +
+        lng,
+      gradient: 'linear-gradient(135deg,#07293b,#196d84)',
+      activities: [],
+      amenities: [],
+    };
+  }),
+  ...examples.map((pool) => ({
+    ...pool,
+    state: 'GA',
+    distance: null,
+    example: true,
+  })),
+];
+
+export const regionCounts = Object.entries(states)
+  .map(([code, name]) => ({
+    code,
+    name,
+    count: pools.filter((p) => p.state === code && !p.example).length,
+  }))
+  .filter((region) => region.count > 0)
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+const normalize = (value) =>
+  value.toLowerCase().replace(/[.,]/g, '').replace(/\s+/g, ' ').trim();
+
+export function findPools(value) {
+  const q = normalize(value);
+  if (!q) return pools;
+  const region = regionCounts.find(
+    ({ code, name }) => q === code.toLowerCase() || q === name.toLowerCase(),
+  );
+  if (region)
+    return pools.filter((pool) => pool.state === region.code && !pool.example);
+  if (q === 'nyc' || q === 'new york city')
+    return pools.filter(
+      (p) =>
+        p.source === 'NYC Parks' ||
+        (p.state === 'NY' &&
+          ['New York', 'Bronx', 'Brooklyn', 'Staten Island', 'Queens'].includes(
+            p.city,
+          )),
+    );
+  const terms = q.split(' ');
+  const last = terms.at(-1);
+  const code =
+    terms.length > 1 && Object.hasOwn(states, last.toUpperCase())
+      ? terms.pop().toUpperCase()
+      : null;
+  return pools.filter((pool) => {
+    if (code && pool.state !== code) return false;
+    const text = normalize(
+      pool.name + ' ' + pool.address + ' ' + states[pool.state],
+    );
+    return terms.every((term) => text.includes(term));
+  });
+}
+
+export const getPoolById = (id) =>
+  pools.find((p) => String(p.id) === String(id));
 
 export const filterPools = ({
   query = '',

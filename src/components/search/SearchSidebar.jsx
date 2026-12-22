@@ -1,9 +1,9 @@
 import PropTypes from 'prop-types';
 import {
-  POOL_TYPES,
-  FEATURES,
   ACTIVITIES,
   AMENITIES_LIST,
+  FEATURES,
+  POOL_TYPES,
   PRICING_TYPES,
 } from '../../data/pools';
 

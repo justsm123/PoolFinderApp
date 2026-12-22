@@ -1,0 +1,95 @@
+.account {
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(120deg, #004872a8, #009aba40),
+    url('../swim.jpg') center/cover;
+}
+.account form {
+  margin: 36px 0;
+  width: min(460px, 92vw);
+  padding: clamp(22px, 5vw, 38px);
+  background: white;
+  border-radius: 26px;
+  box-shadow: 0 18px 60px #00324c44;
+}
+.account .avatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #e0f6ff;
+  color: #0072aa;
+  margin-bottom: 16px;
+}
+.account h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.account p {
+  color: var(--text-secondary);
+  margin: 8px 0 20px;
+  overflow-wrap: anywhere;
+}
+.account label,
+.account legend {
+  font-weight: 700;
+  font-size: 15px;
+  display: block;
+  margin-top: 18px;
+}
+.account input:not([type='checkbox']) {
+  width: 100%;
+  border-radius: 12px;
+  padding: 13px 44px 13px 14px;
+  border: 1px solid #b9cdd7;
+  font-size: 16px;
+  margin-top: 6px;
+}
+.account .password {
+  position: relative;
+}
+.password button {
+  position: absolute;
+  right: 12px;
+  top: 18px;
+  color: #355774;
+}
+.account .btn,
+.account .switch {
+  width: 100%;
+  margin-top: 20px;
+  font-size: 16px;
+}
+.account .switch {
+  font-size: 14px;
+  color: #006b99;
+  font-weight: 700;
+}
+.account fieldset {
+  border: none;
+  margin: 18px 0;
+}
+.account fieldset button {
+  padding: 8px 12px;
+  color: #305774;
+  border: 1px solid #ccdce5;
+  border-radius: 22px;
+  font-weight: 600;
+  margin: 8px 6px 0 0;
+}
+.account [aria-pressed='true'] {
+  background: #dcf7ff;
+  border-color: #0084be;
+  color: #005987;
+}
+.account [role='alert'] {
+  color: #af2137;
+}
+.account [role='status'] {
+  color: #006458;
+}
+.account button:disabled {
+  opacity: 0.6;
+}

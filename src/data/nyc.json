@@ -1,0 +1,730 @@
+[
+  [
+    "X307-POOL-0028",
+    "Floating Pool",
+    "Bronx",
+    "Outdoor",
+    40.804219,
+    -73.888861
+  ],
+  [
+    "X236-POOL-0027",
+    "Mapes Wading Pool",
+    "Bronx",
+    "Outdoor",
+    40.846659,
+    -73.886248
+  ],
+  [
+    "X236-POOL-0026",
+    "Mapes Pool",
+    "Bronx",
+    "Outdoor",
+    40.846471,
+    -73.886038
+  ],
+  [
+    "X196-POOL-0025",
+    "Haffen Pool",
+    "Bronx",
+    "Outdoor",
+    40.87426,
+    -73.839203
+  ],
+  [
+    "X196-POOL-0024",
+    "Haffen Wading Pool",
+    "Bronx",
+    "Outdoor",
+    40.87443,
+    -73.839371
+  ],
+  [
+    "X165-POOL-0023",
+    "Edenwald Houses Mini Pool",
+    "Bronx",
+    "Outdoor",
+    40.884261,
+    -73.845296
+  ],
+  [
+    "X159-POOL-0022",
+    "Thompson Mini Pool",
+    "Bronx",
+    "Outdoor",
+    40.834157,
+    -73.87775
+  ],
+  [
+    "X092-POOL-0021",
+    "Van Cortlandt Pool",
+    "Bronx",
+    "Outdoor",
+    40.889885,
+    -73.896011
+  ],
+  [
+    "X092-POOL-0020",
+    "Van Cortlandt Wading Pool",
+    "Bronx",
+    "Outdoor",
+    40.889914,
+    -73.896624
+  ],
+  [
+    "X045-POOL-0019",
+    "St. Mary's Pool",
+    "Bronx",
+    "Indoor",
+    40.81142,
+    -73.914119
+  ],
+  [
+    "X034-POOL-0018",
+    "Mullaly Wading Pool",
+    "Bronx",
+    "Outdoor",
+    40.831747,
+    -73.924347
+  ],
+  [
+    "X034-POOL-0017",
+    "Foster Pool",
+    "Bronx",
+    "Outdoor",
+    40.831905,
+    -73.924164
+  ],
+  [
+    "X010-POOL-0015",
+    "Crotona Pool",
+    "Bronx",
+    "Outdoor",
+    40.839887,
+    -73.898089
+  ],
+  [
+    "X008-POOL-0014",
+    "Claremont Pool",
+    "Bronx",
+    "Outdoor",
+    40.839042,
+    -73.907562
+  ],
+  [
+    "X008-POOL-0013",
+    "Claremont Wading Pool",
+    "Bronx",
+    "Outdoor",
+    40.838987,
+    -73.907308
+  ],
+  [
+    "R110-POOL-0012",
+    "Tottenville Pool",
+    "Staten Island",
+    "Outdoor",
+    40.505611,
+    -74.235189
+  ],
+  [
+    "R110-POOL-0011",
+    "Tottenville Wading Pool",
+    "Staten Island",
+    "Outdoor",
+    40.505519,
+    -74.235491
+  ],
+  [
+    "R109-POOL-0010",
+    "West Brighton Wading Pool",
+    "Staten Island",
+    "Outdoor",
+    40.637206,
+    -74.118999
+  ],
+  [
+    "R109-POOL-0009",
+    "West Brighton Pool",
+    "Staten Island",
+    "Outdoor",
+    40.63714,
+    -74.119323
+  ],
+  [
+    "R067-POOL-0007",
+    "General Douglas MacArthur Mini Pool",
+    "Staten Island",
+    "Outdoor",
+    40.585878,
+    -74.100613
+  ],
+  [
+    "R063-POOL-0006",
+    "PS 46 Playground Mini Pool",
+    "Staten Island",
+    "Outdoor",
+    40.595246,
+    -74.081551
+  ],
+  [
+    "R061-POOL-0005",
+    "Maggie Howard Mini Pool",
+    "Staten Island",
+    "Outdoor",
+    40.622567,
+    -74.079826
+  ],
+  [
+    "R043-POOL-0002",
+    "Lyons Pool",
+    "Staten Island",
+    "Outdoor",
+    40.63727,
+    -74.07418
+  ],
+  [
+    "R008-POOL-0001",
+    "Faber Pool",
+    "Staten Island",
+    "Outdoor",
+    40.641223,
+    -74.135355
+  ],
+  [
+    "Q458-POOL-0016",
+    "Totten Wading Pool",
+    "Queens",
+    "Outdoor",
+    40.792377,
+    -73.774556
+  ],
+  [
+    "Q458-POOL-0015",
+    "Totten Pool",
+    "Queens",
+    "Outdoor",
+    40.792199,
+    -73.774617
+  ],
+  [
+    "Q448-POOL-0014",
+    "Roy Wilkins Pool",
+    "Queens",
+    "Indoor",
+    40.687263,
+    -73.769533
+  ],
+  [
+    "Q441-POOL-0013",
+    "Fisher Pool",
+    "Queens",
+    "Outdoor",
+    40.758933,
+    -73.869264
+  ],
+  [
+    "Q441-POOL-0012",
+    "Fisher Wading Pool",
+    "Queens",
+    "Outdoor",
+    40.758876,
+    -73.869602
+  ],
+  [
+    "Q364-POOL-0011",
+    "Marie Curie Park Mini Pool",
+    "Queens",
+    "Outdoor",
+    40.756883,
+    -73.771608
+  ],
+  [
+    "Q327-POOL-0010",
+    "PS 186 Playground Mini Pool",
+    "Queens",
+    "Outdoor",
+    40.749799,
+    -73.720643
+  ],
+  [
+    "Q121-POOL-0009",
+    "Liberty Pool",
+    "Queens",
+    "Outdoor",
+    40.701575,
+    -73.783927
+  ],
+  [
+    "Q121-POOL-0008",
+    "Liberty Wading Pool",
+    "Queens",
+    "Outdoor",
+    40.701783,
+    -73.784097
+  ],
+  [
+    "Q099-POOL-0006",
+    "Flushing Meadows Corona Park Pool",
+    "Queens",
+    "Indoor",
+    40.751668,
+    -73.837221
+  ],
+  [
+    "Q031-POOL-0005",
+    "Windmuller Mini Pool",
+    "Queens",
+    "Outdoor",
+    40.747508,
+    -73.910737
+  ],
+  [
+    "Q004-POOL-0001",
+    "Astoria Pool",
+    "Queens",
+    "Outdoor",
+    40.77887,
+    -73.922651
+  ],
+  [
+    "M273-POOL-0036",
+    "Wagner Pool",
+    "Manhattan",
+    "Outdoor",
+    40.801972,
+    -73.933321
+  ],
+  [
+    "M273-POOL-0035",
+    "Wagner Wading Pool",
+    "Manhattan",
+    "Outdoor",
+    40.801951,
+    -73.933006
+  ],
+  [
+    "M270-POOL-0034",
+    "Dry Dock Wading Pool",
+    "Manhattan",
+    "Outdoor",
+    40.725492,
+    -73.975796
+  ],
+  [
+    "M270-POOL-0033",
+    "Dry Dock Pool",
+    "Manhattan",
+    "Outdoor",
+    40.725408,
+    -73.975497
+  ],
+  [
+    "M260-POOL-0032",
+    "Chelsea Pool",
+    "Manhattan",
+    "Indoor",
+    40.748284,
+    -74.00206
+  ],
+  [
+    "M220-POOL-0031",
+    "Frederick Douglass Mini Pool",
+    "Manhattan",
+    "Outdoor",
+    40.79688,
+    -73.967493
+  ],
+  [
+    "M193-POOL-0030",
+    "Abe Lincoln Mini Pool",
+    "Manhattan",
+    "Outdoor",
+    40.812094,
+    -73.93717
+  ],
+  [
+    "M190-POOL-0029",
+    "Sheltering Arms Pool",
+    "Manhattan",
+    "Outdoor",
+    40.814823,
+    -73.955661
+  ],
+  [
+    "M190-POOL-0028",
+    "Sheltering Arms Wading Pool",
+    "Manhattan",
+    "Outdoor",
+    40.814978,
+    -73.95548
+  ],
+  [
+    "M164-POOL-0027",
+    "Asser Levy Pool",
+    "Manhattan",
+    "Outdoor",
+    40.735817,
+    -73.975405
+  ],
+  [
+    "M131-POOL-0024",
+    "Hansborough Pool",
+    "Manhattan",
+    "Indoor",
+    40.812904,
+    -73.939434
+  ],
+  [
+    "M130-POOL-0023",
+    "Constance Baker Motley Pool",
+    "Manhattan",
+    "Indoor",
+    40.756446,
+    -73.96516
+  ],
+  [
+    "M103-POOL-0021",
+    "Tony Dapolito Pool",
+    "Manhattan",
+    "Indoor",
+    40.729616,
+    -74.005544
+  ],
+  [
+    "M088-POOL-0020",
+    "Tompkins Square Mini Pool",
+    "Manhattan",
+    "Outdoor",
+    40.726885,
+    -73.98096
+  ],
+  [
+    "M069-POOL-0019",
+    "Vesuvio Mini Pool",
+    "Manhattan",
+    "Outdoor",
+    40.725584,
+    -74.002312
+  ],
+  [
+    "M063-POOL-0018",
+    "Gertrude Ederle Pool",
+    "Manhattan",
+    "Indoor",
+    40.771491,
+    -73.988792
+  ],
+  [
+    "M058-POOL-0015",
+    "Marcus Garvey Pool",
+    "Manhattan",
+    "Outdoor",
+    40.80522,
+    -73.943349
+  ],
+  [
+    "M047-POOL-0014",
+    "Thomas Jefferson Wading Pool",
+    "Manhattan",
+    "Outdoor",
+    40.793521,
+    -73.936504
+  ],
+  [
+    "M047-POOL-0013",
+    "Thomas Jefferson Pool",
+    "Manhattan",
+    "Outdoor",
+    40.793283,
+    -73.935936
+  ],
+  [
+    "M045-POOL-0012",
+    "John Jay Pool",
+    "Manhattan",
+    "Outdoor",
+    40.76945,
+    -73.948848
+  ],
+  [
+    "M045-POOL-0011",
+    "John Jay Diving Pool",
+    "Manhattan",
+    "Outdoor",
+    40.769619,
+    -73.948981
+  ],
+  [
+    "M038-POOL-0010",
+    "Tony Dapolito Diving Pool",
+    "Manhattan",
+    "Outdoor",
+    40.729587,
+    -74.005732
+  ],
+  [
+    "M038-POOL-0009",
+    "Tony Dapolito Pool",
+    "Manhattan",
+    "Outdoor",
+    40.729767,
+    -74.005699
+  ],
+  [
+    "M037-POOL-0008",
+    "Highbridge Wading Pool",
+    "Manhattan",
+    "Outdoor",
+    40.842639,
+    -73.933873
+  ],
+  [
+    "M037-POOL-0007",
+    "Highbridge Pool",
+    "Manhattan",
+    "Outdoor",
+    40.842425,
+    -73.933366
+  ],
+  [
+    "M033-POOL-0006",
+    "Hamilton Fish Pool",
+    "Manhattan",
+    "Outdoor",
+    40.719702,
+    -73.980503
+  ],
+  [
+    "M033-POOL-0005",
+    "Hamilton Fish Wading Pool",
+    "Manhattan",
+    "Outdoor",
+    40.719868,
+    -73.981068
+  ],
+  [
+    "M014-POOL-0003",
+    "Jackie Robinson Pool",
+    "Manhattan",
+    "Outdoor",
+    40.824097,
+    -73.942919
+  ],
+  [
+    "M010-POOL-0037",
+    "Gottesman Pool",
+    "Manhattan",
+    "Outdoor",
+    40.79632,
+    -73.954562
+  ],
+  [
+    "M164-POOL-0026",
+    "Asser Levy Pool",
+    "Manhattan",
+    "Indoor",
+    40.736144,
+    -73.975667
+  ],
+  [
+    "M164-POOL-0025",
+    "Asser Levy Wading Pool",
+    "Manhattan",
+    "Outdoor",
+    40.735995,
+    -73.975325
+  ],
+  [
+    "B351-POOL-0024",
+    "Kosciuszko Wading Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.690994,
+    -73.950254
+  ],
+  [
+    "B351-POOL-0023",
+    "Kosciuszko Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.691155,
+    -73.949586
+  ],
+  [
+    "B329-POOL-0022",
+    "Lindower Park Mini Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.612451,
+    -73.911292
+  ],
+  [
+    "B310-POOL-0022",
+    "Bushwick Wading Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.701883,
+    -73.9398
+  ],
+  [
+    "B310-POOL-0021",
+    "Bushwick Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.702083,
+    -73.939412
+  ],
+  [
+    "B270-POOL-0020",
+    "Brownsville Pool",
+    "Brooklyn",
+    "Indoor",
+    40.656266,
+    -73.902717
+  ],
+  [
+    "B269-POOL-0019",
+    "JHS 57 / HS 26 Mini Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.691849,
+    -73.932108
+  ],
+  [
+    "B260A-POOL-0018",
+    "Howard Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.67269,
+    -73.908853
+  ],
+  [
+    "B260A-POOL-0017",
+    "Howard Wading Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.672595,
+    -73.909132
+  ],
+  [
+    "B253-POOL-0016",
+    "PS 20 Playground Mini Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.690401,
+    -73.970572
+  ],
+  [
+    "B250-POOL-0026",
+    "Shirley Chisolm Pool",
+    "Brooklyn",
+    "Indoor",
+    40.637964,
+    -73.946663
+  ],
+  [
+    "B248-POOL-0015",
+    "David Fox / PS 251 Mini Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.632749,
+    -73.923742
+  ],
+  [
+    "B245-POOL-0014",
+    "St John's Pool",
+    "Brooklyn",
+    "Indoor",
+    40.673951,
+    -73.934874
+  ],
+  [
+    "B236-POOL-0013",
+    "Glenwood Houses Mini Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.6365,
+    -73.920206
+  ],
+  [
+    "B145-POOL-0012",
+    "Douglass and DeGraw Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.680422,
+    -73.985927
+  ],
+  [
+    "B145-POOL-0011",
+    "Douglass and DeGraw Wading Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.680234,
+    -73.985708
+  ],
+  [
+    "B126-POOL-0025",
+    "Red Hook Wading Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.673079,
+    -74.003703
+  ],
+  [
+    "B126-POOL-0010",
+    "Red Hook Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.672702,
+    -74.003889
+  ],
+  [
+    "B087-POOL-0009",
+    "Sunset Park Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.647194,
+    -74.002576
+  ],
+  [
+    "B085-POOL-0006",
+    "Metropolitan Pool",
+    "Brooklyn",
+    "Indoor",
+    40.715004,
+    -73.960295
+  ],
+  [
+    "B058-POOL-0004",
+    "McCarren Park Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.720141,
+    -73.949458
+  ],
+  [
+    "B021-POOL-0003",
+    "Commodore Barry Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.697807,
+    -73.978042
+  ],
+  [
+    "B021-POOL-0002",
+    "Commodore Barry Wading Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.69759,
+    -73.978183
+  ],
+  [
+    "B008-POOL-0001",
+    "Betsy Head Pool",
+    "Brooklyn",
+    "Outdoor",
+    40.662942,
+    -73.912654
+  ]
+]

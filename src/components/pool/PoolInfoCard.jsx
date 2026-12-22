@@ -81,7 +81,14 @@ const PoolInfoCard = ({ pool }) => (
           ext: true,
         },
         { icon: '💰', label: 'Starting at', value: pool.priceDisplay },
-        { icon: '📏', label: 'Distance', value: `${pool.distance} miles away` },
+        {
+          icon: '📏',
+          label: 'Distance',
+          value:
+            pool.distance == null
+              ? 'Not calculated'
+              : `${pool.distance} miles away`,
+        },
       ].map(({ icon, label, value, href, ext }) => (
         <div
           key={label}

@@ -5,7 +5,12 @@ import { pluginReact } from '@rsbuild/plugin-react';
 // Docs: https://rsbuild.rs/config/
 export default defineConfig({
   plugins: [pluginReact()],
+  server: {
+    host: '127.0.0.1',
+    port: 3190,
+    proxy: { '/api': 'http://127.0.0.1:8190' },
+  },
   html: {
-    title: 'PoolFinder — Find Pools Near You in Atlanta',
+    title: 'PoolFinder — Find Swimming Pools Across the United States',
   },
 });

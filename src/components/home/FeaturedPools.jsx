@@ -22,10 +22,10 @@ const FeaturedPools = () => {
         >
           <div>
             <p className="section-label">Featured</p>
-            <h2 className="section-title">Top Pools Near You</h2>
+            <h2 className="section-title">Across the country.</h2>
             <p className="section-subtitle">
-              Highly rated pools within the Atlanta metro area, hand-picked for
-              you.
+              Explore swimming facilities from coast to coast. Confirm access
+              before you go.
             </p>
           </div>
           <button
@@ -40,7 +40,8 @@ const FeaturedPools = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+            gridTemplateColumns:
+              'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
             gap: 24,
           }}
         >
@@ -80,11 +81,11 @@ const FeaturedPools = () => {
                 marginBottom: 8,
               }}
             >
-              🗺️ Prefer a map view?
+              Prefer a map view?
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              See all pools plotted on an interactive map with pricing and
-              ratings.
+              Explore the directory by neighborhood. Map tiles load only with
+              permission.
             </p>
           </div>
           <button className="btn btn-primary" onClick={() => navigate('/map')}>

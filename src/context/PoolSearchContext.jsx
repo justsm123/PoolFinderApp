@@ -1,13 +1,14 @@
+import postalCenters from '../data/postalCenters.json';
+import { useAccount } from './Account';
 import React, {
   createContext,
-  useContext,
-  useState,
-  useMemo,
-  useEffect,
   useCallback,
+  useContext,
+  useMemo,
+  useState,
 } from 'react';
-import { parseOSMPool } from '../utils/poolParser';
-import { pools as mockPools } from '../data/pools';
+import { pools as directory, findPools } from '../data/pools';
+import { haversineDistance } from '../utils/distance';
 
 const PoolSearchContext = createContext(null);
 
@@ -19,237 +20,123 @@ const defaultFilters = {
   amenities: [],
   pricingTypes: [],
   openNow: false,
-  sortBy: 'rating', // Default to rating for global, can switch to distance on local search
+  sortBy: 'directory',
 };
 
 export const PoolSearchProvider = ({ children }) => {
-  const [pools, setPools] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [searchCenter, setSearchCenter] = useState(null);
-  const [searchName, setSearchName] = useState('Global Discovery');
-  const [filters, setFilters] = useState(defaultFilters);
+  const { user } = useAccount();
+  const storageKey = useCallback(
+    (name) => (user ? name + '_' + user.id : name),
+    [user],
+  );
+  const [pools, setPools] = useState(directory);
+  const [searchName, setSearchName] = useState('All pools');
+  const [filters, setFilters] = useState({
+    ...defaultFilters,
+    ...user?.preferences,
+  });
 
-  // Helper to fetch pools from Overpass API
-  const fetchOverpassPools = async (queryQL, centerLat, centerLng) => {
+  // Favorites & Bookings State persisted in localStorage
+  const [favorites, setFavorites] = useState(() => {
     try {
-      const response = await fetch('https://overpass-api.de/api/interpreter', {
-        method: 'POST',
-        body: queryQL,
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
+      const stored = localStorage.getItem(storageKey('pool_favorites'));
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [bookings, setBookings] = useState(() => {
+    try {
+      const stored = localStorage.getItem(storageKey('pool_bookings'));
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const toggleFavorite = useCallback(
+    (poolId) => {
+      setFavorites((prev) => {
+        const idStr = String(poolId);
+        const updated = prev.includes(idStr)
+          ? prev.filter((id) => id !== idStr)
+          : [...prev, idStr];
+        localStorage.setItem(
+          storageKey('pool_favorites'),
+          JSON.stringify(updated),
+        );
+        return updated;
       });
+    },
+    [storageKey],
+  );
 
-      if (!response.ok) {
-        throw new Error('Failed to retrieve pool data from OpenStreetMap.');
-      }
+  const addBooking = useCallback(
+    (bookingDetails) => {
+      setBookings((prev) => {
+        const updated = [bookingDetails, ...prev];
+        localStorage.setItem(
+          storageKey('pool_bookings'),
+          JSON.stringify(updated),
+        );
+        return updated;
+      });
+    },
+    [storageKey],
+  );
 
-      const data = await response.json();
-      const elements = data.elements || [];
+  const cancelBooking = useCallback(
+    (bookingId) => {
+      setBookings((prev) => {
+        const updated = prev.filter((b) => b.id !== bookingId);
+        localStorage.setItem(
+          storageKey('pool_bookings'),
+          JSON.stringify(updated),
+        );
+        return updated;
+      });
+    },
+    [storageKey],
+  );
 
-      const parsed = elements
-        .map((el) => parseOSMPool(el, centerLat, centerLng))
-        .filter(Boolean);
-
-      return parsed;
-    } catch (err) {
-      console.error('Overpass API error:', err);
-      throw err;
-    }
-  };
-
-  // Search pools globally
-  const searchGlobal = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setSearchCenter(null);
-    setSearchName('Global Discovery');
-
-    const globalQL = `
-      [out:json][timeout:25];
-      (
-        node["leisure"="swimming_pool"](around:20000, 40.7128, -74.0060); // NY
-        way["leisure"="swimming_pool"](around:20000, 40.7128, -74.0060);
-        node["leisure"="swimming_pool"](around:20000, 51.5074, -0.1278); // London
-        way["leisure"="swimming_pool"](around:20000, 51.5074, -0.1278);
-        node["leisure"="swimming_pool"](around:20000, 48.8566, 2.3522);  // Paris
-        way["leisure"="swimming_pool"](around:20000, 48.8566, 2.3522);
-        node["leisure"="swimming_pool"](around:20000, -33.8688, 151.2093); // Sydney
-        way["leisure"="swimming_pool"](around:20000, -33.8688, 151.2093);
-        node["leisure"="swimming_pool"](around:20000, 35.6762, 139.6503); // Tokyo
-        way["leisure"="swimming_pool"](around:20000, 35.6762, 139.6503);
-        node["leisure"="swimming_pool"](around:20000, 33.7490, -84.3880); // Atlanta
-        way["leisure"="swimming_pool"](around:20000, 33.7490, -84.3880);
-      );
-      out center 150;
-    `;
-
-    try {
-      const results = await fetchOverpassPools(globalQL, null, null);
-      if (results.length === 0) {
-        // Fallback to mock pools if no results
-        setPools(mockPools);
-      } else {
-        setPools(results);
-      }
-    } catch (err) {
-      console.warn('Falling back to local mock data due to API error:', err);
-      setPools(mockPools);
-      setError('Live API lookup failed. Displaying featured fallback pools.');
-    } finally {
-      setLoading(false);
-    }
+  // Retain only rounded distances for this view. Never store or transmit the origin.
+  const searchCoordinates = useCallback((lat, lng, label = 'My Location') => {
+    setSearchName(label);
+    const sorted = directory.map((pool) => ({
+      ...pool,
+      distance: Number(
+        haversineDistance(lat, lng, pool.lat, pool.lng).toFixed(1),
+      ),
+    }));
+    setPools(
+      label === 'My Location'
+        ? sorted
+        : sorted.filter((pool) => pool.distance <= 25),
+    );
+    setFilters((prev) => ({ ...prev, sortBy: 'distance' }));
   }, []);
 
-  // Search by location string (city, zip code, etc.)
   const searchLocation = useCallback(
-    async (locationQuery) => {
-      if (!locationQuery || !locationQuery.trim()) {
-        return searchGlobal();
+    (value = '') => {
+      const query = value.trim();
+      if (/^\d{5}$/.test(query) && postalCenters[query]) {
+        searchCoordinates(...postalCenters[query], query);
+        return;
       }
-
-      setLoading(true);
-      setError(null);
-
-      try {
-        // 1. Geocode with Nominatim API
-        const geoUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(locationQuery)}&format=json&limit=1`;
-        const geoResponse = await fetch(geoUrl, {
-          headers: {
-            'User-Agent': 'PoolFinderApp/1.0 (sanjith.manikandan@outlook.com)',
-          },
-        });
-
-        if (!geoResponse.ok) {
-          throw new Error('Geocoding service unavailable.');
-        }
-
-        const geoData = await geoResponse.json();
-        if (!geoData || geoData.length === 0) {
-          throw new Error(
-            `Location "${locationQuery}" not found. Please try a different city, country or zip code.`,
-          );
-        }
-
-        const { lat, lon, display_name } = geoData[0];
-        const centerLat = parseFloat(lat);
-        const centerLng = parseFloat(lon);
-
-        // Shorten display name to first two segments (e.g. "Atlanta, Georgia")
-        const shortName = display_name
-          .split(',')
-          .slice(0, 2)
-          .map((s) => s.trim())
-          .join(', ');
-        setSearchCenter({ lat: centerLat, lng: centerLng });
-        setSearchName(shortName);
-
-        // 2. Query Overpass for pools within 25km radius
-        const searchQL = `
-        [out:json][timeout:30];
-        (
-          node["leisure"="swimming_pool"](around:25000, ${centerLat}, ${centerLng});
-          way["leisure"="swimming_pool"](around:25000, ${centerLat}, ${centerLng});
-        );
-        out center 120;
-      `;
-
-        const results = await fetchOverpassPools(
-          searchQL,
-          centerLat,
-          centerLng,
-        );
-        setPools(results);
-
-        // Auto-switch sort to distance when we have a search center
-        setFilters((prev) => ({ ...prev, sortBy: 'distance' }));
-      } catch (err) {
-        setError(err.message || 'An error occurred during search.');
-        setPools([]);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [searchGlobal],
-  );
-
-  // Search by specific coordinates (browser geolocation)
-  const searchCoordinates = useCallback(
-    async (lat, lng, name = 'My Location') => {
-      setLoading(true);
-      setError(null);
-      setSearchCenter({ lat, lng });
-      setSearchName(name);
-
-      const geoQL = `
-      [out:json][timeout:30];
-      (
-        node["leisure"="swimming_pool"](around:25000, ${lat}, ${lng});
-        way["leisure"="swimming_pool"](around:25000, ${lat}, ${lng});
+      setSearchName(query || 'All pools');
+      setPools(findPools(query));
+      setFilters((prev) =>
+        prev.sortBy === 'distance' ? { ...prev, sortBy: 'directory' } : prev,
       );
-      out center 120;
-    `;
-
-      try {
-        const results = await fetchOverpassPools(geoQL, lat, lng);
-        setPools(results);
-        setFilters((prev) => ({ ...prev, sortBy: 'distance' }));
-      } catch (err) {
-        console.error('Failed to load pools around location:', err);
-        setError('Failed to load pools around your location.');
-        setPools([]);
-      } finally {
-        setLoading(false);
-      }
     },
-    [],
+    [searchCoordinates],
   );
 
-  // Fetch a single pool by OSM ID directly (supports page reloads / deep linking)
   const fetchPoolById = useCallback(
-    async (osmId) => {
-      // Check if we already have it in local state
-      const existing = pools.find((p) => String(p.id) === String(osmId));
-      if (existing) return existing;
-
-      // Check in fallback mock pools
-      const mockMatch = mockPools.find((p) => String(p.id) === String(osmId));
-      if (mockMatch) return mockMatch;
-
-      // Fetch from Overpass API
-      const singleQL = `
-      [out:json][timeout:15];
-      (
-        node(${osmId});
-        way(${osmId});
-      );
-      out center;
-    `;
-
-      try {
-        const response = await fetch(
-          'https://overpass-api.de/api/interpreter',
-          {
-            method: 'POST',
-            body: singleQL,
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded',
-            },
-          },
-        );
-
-        if (!response.ok) return null;
-        const data = await response.json();
-        const elements = data.elements || [];
-        if (elements.length === 0) return null;
-
-        return parseOSMPool(elements[0], null, null);
-      } catch (err) {
-        console.error('Failed to load single pool:', err);
-        return null;
-      }
-    },
+    (id) =>
+      pools.find((p) => String(p.id) === String(id)) ??
+      directory.find((p) => String(p.id) === String(id)),
     [pools],
   );
 
@@ -307,19 +194,29 @@ export const PoolSearchProvider = ({ children }) => {
 
     // Sort list
     switch (filters.sortBy) {
+      case 'directory':
+        break;
       case 'rating':
         list.sort((a, b) => b.rating - a.rating);
         break;
       case 'price_asc':
-        list.sort((a, b) => a.price - b.price);
+        list.sort((a, b) =>
+          a.price == null || b.price == null
+            ? Number(a.price == null) - Number(b.price == null)
+            : a.price - b.price,
+        );
         break;
       case 'price_desc':
-        list.sort((a, b) => b.price - a.price);
+        list.sort((a, b) =>
+          a.price == null || b.price == null
+            ? Number(a.price == null) - Number(b.price == null)
+            : b.price - a.price,
+        );
         break;
       case 'distance':
       default:
         // Distance sort makes sense only if we have search center, else keep original OSM order or rating
-        if (searchCenter) {
+        if (pools[0]?.distance != null) {
           list.sort((a, b) => a.distance - b.distance);
         } else {
           list.sort((a, b) => b.rating - a.rating);
@@ -327,13 +224,8 @@ export const PoolSearchProvider = ({ children }) => {
         break;
     }
 
-    return list;
-  }, [pools, filters, searchCenter]);
-
-  // Load global pools on initial mount
-  useEffect(() => {
-    searchGlobal();
-  }, [searchGlobal]);
+    return list.sort((a, b) => Number(!!a.example) - Number(!!b.example));
+  }, [pools, filters]);
 
   // Update filters handlers
   const updateFilter = (key, value) => {
@@ -350,6 +242,8 @@ export const PoolSearchProvider = ({ children }) => {
     });
   };
 
+  const applyPreferences = () =>
+    setFilters({ ...defaultFilters, ...user?.preferences });
   const resetFilters = () => setFilters(defaultFilters);
 
   const activeFilterCount = useMemo(() => {
@@ -367,20 +261,26 @@ export const PoolSearchProvider = ({ children }) => {
     <PoolSearchContext.Provider
       value={{
         pools,
-        loading,
-        error,
-        searchCenter,
+        loading: false,
+        error: null,
+
         searchName,
         filters,
         results,
-        searchGlobal,
+        favorites,
+        bookings,
+
         searchLocation,
         searchCoordinates,
         fetchPoolById,
         updateFilter,
         toggleArrayFilter,
         resetFilters,
+        applyPreferences,
         activeFilterCount,
+        toggleFavorite,
+        addBooking,
+        cancelBooking,
       }}
     >
       {children}

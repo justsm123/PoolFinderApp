@@ -1,9 +1,11 @@
+import { Brand } from './Navbar';
 import { Link } from 'react-router-dom';
 
 const Footer = () => (
   <footer
     style={{
-      background: 'linear-gradient(180deg, var(--bg-secondary) 0%, #d4edf9 100%)',
+      background:
+        'linear-gradient(180deg, var(--bg-secondary) 0%, #d4edf9 100%)',
       borderTop: '1px solid var(--border)',
       marginTop: 80,
       padding: '48px 0 28px',
@@ -20,40 +22,7 @@ const Footer = () => (
       >
         {/* Brand */}
         <div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              marginBottom: 12,
-            }}
-          >
-            <div
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: '50%',
-                background:
-                  'linear-gradient(135deg, var(--accent-cyan), var(--accent-blue))',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1rem',
-              }}
-            >
-              🏊
-            </div>
-            <span
-              style={{
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 800,
-                fontSize: '1.05rem',
-                color: 'var(--text-primary)',
-              }}
-            >
-              Pool<span style={{ color: 'var(--accent-cyan)' }}>Finder</span>
-            </span>
-          </div>
+          <Brand />
           <p
             style={{
               fontSize: '0.85rem',
@@ -161,13 +130,60 @@ const Footer = () => (
               lineHeight: 1.8,
             }}
           >
-            📍 Atlanta, GA
+            <a
+              href="https://data.cityofnewyork.us/d/y5rm-wagw"
+              rel="noreferrer"
+              target="_blank"
+            >
+              NYC Parks Open Data ↗
+            </a>
             <br />
-            Serving the Greater Atlanta Area
+            <a
+              href="https://www.atlantaga.gov/government/departments/department-parks-recreation/office-of-recreation/aquatics"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Atlanta Aquatics ↗
+            </a>
             <br />
-            Piedmont Park · Buckhead · Decatur
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              rel="noreferrer"
+              target="_blank"
+            >
+              © OpenStreetMap contributors (ODbL)
+            </a>{' '}
+            via{' '}
+            <a
+              href="https://download.geofabrik.de/north-america/us/"
+              rel="noreferrer"
+              target="_blank"
+            >
+              Geofabrik
+            </a>
             <br />
-            Chastain · Grant Park
+            Approximate postal areas from{' '}
+            <a
+              href="https://www.geonames.org/"
+              rel="noreferrer"
+              target="_blank"
+            >
+              GeoNames (CC BY)
+            </a>
+            .<br />
+            <a download href="/usPools.json">
+              Download OSM listings
+            </a>{' '}
+            ·{' '}
+            <a
+              href="https://opendatacommons.org/licenses/odbl/1-0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              ODbL 1.0
+            </a>
+            <br />
+            Demo listings are simulated. Photos are illustrative.
           </p>
         </div>
       </div>
@@ -187,7 +203,7 @@ const Footer = () => (
           © 2026 PoolFinder. All rights reserved.
         </p>
         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          Built with 🌊 for Atlanta swimmers
+          Searches and distance calculations stay in this tab.
         </p>
       </div>
     </div>

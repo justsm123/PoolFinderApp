@@ -1,5 +1,6 @@
-import { Link, useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
+import { Link, useNavigate } from 'react-router-dom';
+import { usePoolSearchContext } from '../../context/PoolSearchContext';
 import Badge from './Badge';
 import StarRating from './StarRating';
 
@@ -16,6 +17,8 @@ const featureIcons = {
 
 const PoolCard = ({ pool, compact = false }) => {
   const navigate = useNavigate();
+  const { favorites = [], toggleFavorite } = usePoolSearchContext();
+  const isFavorited = favorites.includes(String(pool.id));
 
   return (
     <div
@@ -93,11 +96,56 @@ const PoolCard = ({ pool, compact = false }) => {
         </svg>
         {/* Open/Closed */}
         <span
-          style={{ position: 'absolute', top: 12, right: 12 }}
-          className={pool.isOpenNow ? 'open-badge' : 'closed-badge'}
+          style={{
+            position: 'absolute',
+            top: 14,
+            right: 48,
+            pointerEvents: 'none',
+          }}
+          className="listing-label"
         >
-          {pool.isOpenNow ? '● Open Now' : '● Closed'}
+          {pool.example ? 'Demo listing' : (pool.features[0] ?? 'Check access')}
         </span>
+        {/* Favorite heart toggle */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleFavorite(pool.id);
+          }}
+          aria-label={
+            isFavorited ? 'Remove from favorites' : 'Add to favorites'
+          }
+          style={{
+            position: 'absolute',
+            top: 8,
+            right: 8,
+            width: 32,
+            height: 32,
+            borderRadius: '50%',
+            background: 'rgba(255, 255, 255, 0.9)',
+            backdropFilter: 'blur(4px)',
+            border: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '1.05rem',
+            cursor: 'pointer',
+            boxShadow: '0 2px 10px rgba(0,100,160,0.2)',
+            transition: 'var(--transition)',
+            zIndex: 10,
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = 'scale(1.15)';
+            e.currentTarget.style.background = '#fff';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = 'scale(1)';
+            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.9)';
+          }}
+        >
+          {isFavorited ? '❤️' : '🤍'}
+        </button>
         {/* Price badge */}
         <div
           style={{
@@ -115,18 +163,6 @@ const PoolCard = ({ pool, compact = false }) => {
           }}
         >
           {pool.priceDisplay}
-        </div>
-        {/* Pool icon */}
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 20,
-            right: 16,
-            fontSize: compact ? '2rem' : '2.5rem',
-            opacity: 0.4,
-          }}
-        >
-          🏊
         </div>
       </div>
 
@@ -173,7 +209,7 @@ const PoolCard = ({ pool, compact = false }) => {
             gap: 5,
           }}
         >
-          <span>📍</span> {pool.address.split(',').slice(0, 2).join(',')}
+          <span>📍</span> {pool.address}
         </p>
 
         {!compact && (
@@ -224,7 +260,11 @@ const PoolCard = ({ pool, compact = false }) => {
           }}
         >
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            📏 {pool.distance} mi away
+            {pool.distance != null
+              ? pool.distance + ' mi away'
+              : pool.example
+                ? 'Sample data'
+                : (pool.features[0] ?? 'Check access')}
           </span>
           <Link
             to={`/pool/${pool.id}`}
