@@ -1,3 +1,4 @@
+import swim from '../swim.jpg';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Footer from '../components/layout/Footer';
@@ -125,42 +126,15 @@ const PoolDetail = () => {
         {/* Hero banner */}
         <div
           style={{
-            height: 280,
-            background: pool.gradient,
+            minHeight: 280,
+            paddingTop: 36,
+            background: `linear-gradient(105deg, rgba(0,29,52,.96), rgba(0,45,72,.79)), url(${swim}) center/cover, #002841`,
             position: 'relative',
             overflow: 'hidden',
             display: 'flex',
             alignItems: 'flex-end',
           }}
         >
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background:
-                'linear-gradient(to bottom, transparent 40%, rgba(240,248,255,0.85))',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background:
-                'radial-gradient(ellipse at 20% 50%, rgba(255,255,255,0.06) 0%, transparent 60%)',
-            }}
-          />
-          <svg
-            style={{ position: 'absolute', bottom: 0, left: 0, width: '100%' }}
-            viewBox="0 0 1440 100"
-            preserveAspectRatio="none"
-            height="100"
-          >
-            <path
-              d="M0,60 C360,100 1080,20 1440,60 L1440,100 L0,100 Z"
-              fill="var(--bg-primary)"
-              opacity="0.7"
-            />
-          </svg>
           <div
             className="container"
             style={{ position: 'relative', zIndex: 1, paddingBottom: 24 }}
@@ -173,14 +147,14 @@ const PoolDetail = () => {
                 gap: 8,
                 marginBottom: 12,
                 fontSize: '0.82rem',
-                color: 'rgba(255,255,255,0.6)',
+                color: '#e2f7ff',
               }}
             >
-              <Link to="/" style={{ color: 'rgba(255,255,255,0.6)' }}>
+              <Link to="/" style={{ color: '#e2f7ff' }}>
                 Home
               </Link>
               <span>›</span>
-              <Link to="/search" style={{ color: 'rgba(255,255,255,0.6)' }}>
+              <Link to="/search" style={{ color: '#e2f7ff' }}>
                 Search
               </Link>
               <span>›</span>
@@ -207,9 +181,7 @@ const PoolDetail = () => {
                 >
                   {pool.name}
                 </h1>
-                <p
-                  style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.9rem' }}
-                >
+                <p style={{ color: '#e2f7ff', fontSize: '0.9rem' }}>
                   📍 {pool.address}
                 </p>
               </div>

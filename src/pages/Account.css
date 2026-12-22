@@ -39,6 +39,7 @@
   display: block;
   margin-top: 18px;
 }
+.account textarea,
 .account input:not([type='checkbox']) {
   width: 100%;
   border-radius: 12px;
@@ -92,4 +93,8 @@
 }
 .account button:disabled {
   opacity: 0.6;
+}
+.account textarea {
+  font: inherit;
+  resize: vertical;
 }

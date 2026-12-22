@@ -1,6 +1,6 @@
 import { usePoolSearchContext } from '../context/PoolSearchContext';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, UserRound } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import { useAccount } from '../context/Account';
@@ -19,6 +19,7 @@ const options = {
   ],
 };
 export default function Account() {
+  const oasis = useLocation().pathname === '/my-oasis';
   const { updateFilter, resetFilters } = usePoolSearchContext();
   const { user, request, offline } = useAccount();
   const [register, setRegister] = useState(false);
@@ -81,7 +82,9 @@ export default function Account() {
               ? user.email
               : register
                 ? 'Save your favorite pool types and features.'
-                : 'Log in to use your saved search preferences.'}
+                : oasis
+                  ? 'Log in to access My Oasis.'
+                  : 'Log in to use your saved search preferences.'}
           </p>
           {offline && !user && (
             <p role="alert">Couldn’t restore your session. Try reloading.</p>

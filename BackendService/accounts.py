@@ -1,4 +1,6 @@
 """Local PoolFinder account API, served under /api by the frontend proxy."""
+import subprocess
+from pathlib import Path
 import hashlib
 import json
 import os
@@ -10,9 +12,13 @@ import mysql.connector
 from flask import Flask, g, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 import db_config
 
 app = Flask(__name__)
+if os.getenv('POOL_TRUST_PROXY') == '1':
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 app.config['MAX_CONTENT_LENGTH'] = 16384
 TYPES = {'Public', 'Private Rental', 'Hotel', 'Community', 'Athletic Club'}
 FEATURES = {'Indoor', 'Outdoor', 'Heated', 'Saltwater', 'Lap Lanes', 'Accessibility', 'Kiddie Pool'}
@@ -40,6 +46,72 @@ def init_db():
             INDEX (expires),
             FOREIGN KEY (account_id) REFERENCES pool_accounts(id) ON DELETE CASCADE
         ) ENGINE=InnoDB""")
+
+
+        cursor.execute("""CREATE TABLE IF NOT EXISTS directory_pools (
+            pool_id VARCHAR(100) PRIMARY KEY, position_index INT NOT NULL, listing JSON NOT NULL
+        ) ENGINE=InnoDB""")
+        cursor.execute("""CREATE TABLE IF NOT EXISTS page_visits (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY, ip_address VARCHAR(45) NOT NULL,
+            page VARCHAR(120) NOT NULL, visited_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX (visited_at)
+        ) ENGINE=InnoDB""")
+        cursor.execute("""CREATE TABLE IF NOT EXISTS contact_requests (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(254) NOT NULL,
+            message TEXT NOT NULL, category VARCHAR(32) NOT NULL,
+            status VARCHAR(20) DEFAULT 'new', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB""")
+        cursor.execute('SELECT COUNT(*) FROM directory_pools')
+        if not cursor.fetchone()[0]:
+            rows = json.loads(subprocess.check_output([
+                'node', '--input-type=module', '-e',
+                "import {pools} from './src/data/seed.js'; console.log(JSON.stringify(pools))"
+            ], cwd=Path(__file__).resolve().parents[1]))
+            for start in range(0, len(rows), 250):
+                cursor.executemany(
+                    'INSERT INTO directory_pools (pool_id,position_index,listing) VALUES (%s,%s,%s)',
+                    [(str(row['id']), i, json.dumps(row))
+                     for i, row in enumerate(rows[start:start+250], start)])
+            db.commit()
+
+
+@app.get('/api/pools')
+def directory():
+    g.cursor.execute('SELECT listing FROM directory_pools ORDER BY position_index')
+    return app.response_class('[' + ','.join(r['listing'] for r in g.cursor) + ']',
+                              mimetype='application/json')
+
+
+@app.post('/api/visits')
+def visit():
+    page = g.data.get('page')
+    if not isinstance(page, str) or not re.fullmatch(
+            r'/(?:account|contact|map|search|my-oasis|pool/[a-zA-Z0-9_-]{1,100}|404)?', page):
+        return jsonify(error='Invalid page'), 400
+    g.cursor.execute('INSERT INTO page_visits (ip_address,page) VALUES (%s,%s)',
+                     (request.remote_addr, page))
+    g.cursor.execute('DELETE FROM page_visits WHERE visited_at < NOW() - INTERVAL 30 DAY')
+    g.db.commit()
+    return '', 204
+
+
+@app.post('/api/contact')
+def contact():
+    email, message = g.data.get('email'), g.data.get('message')
+    if not isinstance(email, str) or len(email) > 254 or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
+        return jsonify(error='Enter a valid email.'), 400
+    if not isinstance(message, str) or not 1 <= len(message.strip()) <= 2000:
+        return jsonify(error='Enter a message of up to 2000 characters.'), 400
+    category = 'general'
+    for label, pattern in [('account', r'login|log in|password|register|sign up|account'),
+                           ('listing', r'pool|address|hours|closed|listing|price')]:
+        if re.search(pattern, message, re.I):
+            category = label
+            break
+    g.cursor.execute('INSERT INTO contact_requests (email,message,category) VALUES (%s,%s,%s)',
+                     (email.strip(), message.strip(), category))
+    g.db.commit()
+    return jsonify(ticket=g.cursor.lastrowid), 201
 
 
 @app.before_request

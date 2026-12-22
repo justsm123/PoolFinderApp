@@ -52,6 +52,7 @@ const Footer = () => (
               ['/', 'Home'],
               ['/search', 'Search Pools'],
               ['/map', 'Map View'],
+              ['/contact', 'Contact us'],
             ].map(([to, label]) => (
               <li key={to}>
                 <Link
@@ -203,7 +204,8 @@ const Footer = () => (
           © 2026 PoolFinder. All rights reserved.
         </p>
         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          Searches and distance calculations stay in this tab.
+          Searches stay in this tab. We log IP addresses and pages visited for
+          30 days.
         </p>
       </div>
     </div>

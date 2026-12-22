@@ -46,3 +46,36 @@ def test_accounts():
 
 if __name__ == '__main__':
     test_accounts()
+
+
+def test_directory_and_inbox():
+    from accounts import app
+    client = app.test_client()
+    rows = client.get('/api/pools').get_json()
+    assert any(row['id'] == 'osm-a233540896' for row in rows)
+    email = secrets.token_hex(16) + '@example.invalid'
+    page = '/pool/test-' + secrets.token_hex(8)
+    db = connect()
+    cursor = db.cursor()
+    try:
+        assert client.post('/api/contact', json={'email': email, 'message': '  '}).status_code == 400
+        result = client.post('/api/contact', json={'email': email, 'message': 'Incorrect pool hours'})
+        assert result.status_code == 201
+        cursor.execute('SELECT category FROM contact_requests WHERE id=%s', (result.json['ticket'],))
+        assert cursor.fetchone() == ('listing',)
+        db.commit()
+        assert client.post('/api/visits', json={'page': '/search?q=private'}).status_code == 400
+        assert client.post('/api/visits', json={'page': page},
+                           environ_base={'REMOTE_ADDR': '192.0.2.1'}).status_code == 204
+        cursor.execute('SELECT ip_address FROM page_visits WHERE page=%s', (page,))
+        assert cursor.fetchone() == ('192.0.2.1',)
+    finally:
+        cursor.execute('DELETE FROM contact_requests WHERE email=%s', (email,))
+        cursor.execute('DELETE FROM page_visits WHERE page=%s', (page,))
+        db.commit()
+        db.close()
+
+
+if __name__ == '__main__':
+    test_directory_and_inbox()
+    print('Directory, contact and visit logging passed')
