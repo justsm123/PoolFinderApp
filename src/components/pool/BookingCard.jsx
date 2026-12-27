@@ -2,13 +2,16 @@ import PropTypes from 'prop-types';
 import { useState } from 'react';
 import { usePoolSearchContext } from '../../context/PoolSearchContext';
 
+function localDate(dayOffset = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + dayOffset);
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 const BookingCard = ({ pool }) => {
   const { addBooking } = usePoolSearchContext();
-  const [date, setDate] = useState(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().split('T')[0];
-  });
+  const [date, setDate] = useState(() => localDate(1));
   const [timeSlot, setTimeSlot] = useState('Afternoon (12:00 PM – 4:00 PM)');
   const [guests, setGuests] = useState(2);
   const [isBooked, setIsBooked] = useState(false);
@@ -113,7 +116,7 @@ const BookingCard = ({ pool }) => {
           <div
             style={{
               display: 'flex',
-              justifycontent: 'space-between',
+              justifyContent: 'space-between',
               fontSize: '0.78rem',
             }}
           >
@@ -132,7 +135,7 @@ const BookingCard = ({ pool }) => {
           <div
             style={{
               display: 'flex',
-              justifycontent: 'space-between',
+              justifyContent: 'space-between',
               fontSize: '0.78rem',
             }}
           >
@@ -142,7 +145,7 @@ const BookingCard = ({ pool }) => {
           <div
             style={{
               display: 'flex',
-              justifycontent: 'space-between',
+              justifyContent: 'space-between',
               fontSize: '0.78rem',
             }}
           >
@@ -152,7 +155,7 @@ const BookingCard = ({ pool }) => {
           <div
             style={{
               display: 'flex',
-              justifycontent: 'space-between',
+              justifyContent: 'space-between',
               fontSize: '0.78rem',
             }}
           >
@@ -164,7 +167,7 @@ const BookingCard = ({ pool }) => {
           <div
             style={{
               display: 'flex',
-              justifycontent: 'space-between',
+              justifyContent: 'space-between',
               fontSize: '0.78rem',
               borderTop: '1px solid var(--border)',
               paddingTop: 6,
@@ -182,7 +185,7 @@ const BookingCard = ({ pool }) => {
         <button
           className="btn btn-outline btn-sm"
           onClick={() => setIsBooked(false)}
-          style={{ width: '100%', justifycontent: 'center' }}
+          style={{ width: '100%', justifyContent: 'center' }}
         >
           Book another slot
         </button>
@@ -233,7 +236,7 @@ const BookingCard = ({ pool }) => {
             value={date}
             onChange={(e) => setDate(e.target.value)}
             required
-            min={new Date().toISOString().split('T')[0]}
+            min={localDate()}
             style={{ padding: '10px 14px' }}
           />
         </div>
@@ -265,7 +268,7 @@ const BookingCard = ({ pool }) => {
           <div
             style={{
               display: 'flex',
-              justifycontent: 'space-between',
+              justifyContent: 'space-between',
               alignItems: 'center',
             }}
           >
@@ -321,7 +324,7 @@ const BookingCard = ({ pool }) => {
             <div
               style={{
                 display: 'flex',
-                justifycontent: 'space-between',
+                justifyContent: 'space-between',
                 alignItems: 'center',
               }}
             >
@@ -345,7 +348,7 @@ const BookingCard = ({ pool }) => {
               <div
                 style={{
                   display: 'flex',
-                  justifycontent: 'space-between',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
                   fontSize: '0.8rem',
                 }}
@@ -362,7 +365,7 @@ const BookingCard = ({ pool }) => {
               <div
                 style={{
                   display: 'flex',
-                  justifycontent: 'space-between',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
                   fontSize: '0.8rem',
                 }}
@@ -377,7 +380,7 @@ const BookingCard = ({ pool }) => {
               <div
                 style={{
                   display: 'flex',
-                  justifycontent: 'space-between',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
                   fontSize: '0.8rem',
                 }}
@@ -392,7 +395,7 @@ const BookingCard = ({ pool }) => {
               <div
                 style={{
                   display: 'flex',
-                  justifycontent: 'space-between',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
                   borderTop: '1px solid var(--border)',
                   paddingTop: 6,
@@ -427,7 +430,7 @@ const BookingCard = ({ pool }) => {
         <button
           type="submit"
           className="btn btn-primary"
-          style={{ width: '100%', justifycontent: 'center', marginTop: 8 }}
+          style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}
         >
           🏊 Book Swim Session
         </button>

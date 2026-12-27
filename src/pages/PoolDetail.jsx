@@ -1,4 +1,3 @@
-import swim from '../swim.jpg';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Footer from '../components/layout/Footer';
@@ -128,7 +127,8 @@ const PoolDetail = () => {
           style={{
             minHeight: 280,
             paddingTop: 36,
-            background: `linear-gradient(105deg, rgba(0,29,52,.96), rgba(0,45,72,.79)), url(${swim}) center/cover, #002841`,
+            background:
+              'linear-gradient(115deg, #001d34, #004660 70%, #006370)',
             position: 'relative',
             overflow: 'hidden',
             display: 'flex',

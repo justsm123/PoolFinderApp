@@ -44,10 +44,6 @@ def test_accounts():
         db.close()
 
 
-if __name__ == '__main__':
-    test_accounts()
-
-
 def test_directory_and_inbox():
     from accounts import app
     client = app.test_client()
@@ -76,6 +72,23 @@ def test_directory_and_inbox():
         db.close()
 
 
+def test_directory_sync():
+    from accounts import sync_directory
+    with connect() as db, db.cursor() as cursor:
+        cursor.execute("""CREATE TEMPORARY TABLE directory_pools (
+            pool_id VARCHAR(100) PRIMARY KEY, position_index INT NOT NULL, listing JSON NOT NULL
+        ) ENGINE=InnoDB""")
+        added, changed, retained = sync_directory(cursor, apply=True)
+        assert added > 0 and changed == retained == 0
+        cursor.execute('UPDATE directory_pools SET position_index=-1 LIMIT 1')
+        assert sync_directory(cursor) == (0, 1, 0)
+        assert sync_directory(cursor, apply=True) == (0, 1, 0)
+        assert sync_directory(cursor) == (0, 0, 0)
+
+
 if __name__ == '__main__':
+    test_accounts()
     test_directory_and_inbox()
     print('Directory, contact and visit logging passed')
+    test_directory_sync()
+    print('Directory sync passed')

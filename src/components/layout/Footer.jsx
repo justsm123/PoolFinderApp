@@ -201,7 +201,7 @@ const Footer = () => (
         }}
       >
         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          © 2026 PoolFinder. All rights reserved.
+          © 2026 PoolFinder · <a href="/photo-credits.html">Photo credits</a>
         </p>
         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
           Searches stay in this tab. We log IP addresses and pages visited for

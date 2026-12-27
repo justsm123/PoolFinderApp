@@ -31,6 +31,37 @@ def connect():
         password=os.getenv('POOL_DB_PASSWORD', db_config.PW), connection_timeout=5)
 
 
+def sync_directory(cursor, *, apply=False):
+    """Compare the generated snapshot with MySQL. The caller owns the transaction."""
+    rows = json.loads(subprocess.check_output([
+        'node', '--input-type=module', '-e',
+        "import {pools} from './src/data/seed.js'; console.log(JSON.stringify(pools))"
+    ], cwd=Path(__file__).resolve().parents[1]))
+    cursor.execute('SELECT pool_id, position_index, listing FROM directory_pools')
+    existing = {key: (position, json.loads(data)) for key, position, data in cursor}
+    seen = set()
+    inserts, updates = [], []
+    for position, row in enumerate(rows):
+        key = str(row['id'])
+        if key in seen or not re.fullmatch(r'[a-zA-Z0-9_-]{1,100}', key):
+            raise ValueError(f'Duplicate or invalid pool ID {key!r}')
+        seen.add(key)
+        if key not in existing:
+            inserts.append((key, position, json.dumps(row)))
+        elif existing[key] != (position, row):
+            updates.append((position, json.dumps(row), key))
+    if apply:
+        for start in range(0, len(inserts), 250):
+            cursor.executemany(
+                'INSERT INTO directory_pools (pool_id,position_index,listing) VALUES (%s,%s,%s)',
+                inserts[start:start + 250])
+        if updates:
+            cursor.executemany(
+                'UPDATE directory_pools SET position_index=%s, listing=%s WHERE pool_id=%s',
+                updates)
+    return len(inserts), len(updates), len(existing.keys() - seen)
+
+
 def init_db():
     with closing(connect()) as db, closing(db.cursor()) as cursor:
         cursor.execute("""CREATE TABLE IF NOT EXISTS pool_accounts (
@@ -63,15 +94,7 @@ def init_db():
         ) ENGINE=InnoDB""")
         cursor.execute('SELECT COUNT(*) FROM directory_pools')
         if not cursor.fetchone()[0]:
-            rows = json.loads(subprocess.check_output([
-                'node', '--input-type=module', '-e',
-                "import {pools} from './src/data/seed.js'; console.log(JSON.stringify(pools))"
-            ], cwd=Path(__file__).resolve().parents[1]))
-            for start in range(0, len(rows), 250):
-                cursor.executemany(
-                    'INSERT INTO directory_pools (pool_id,position_index,listing) VALUES (%s,%s,%s)',
-                    [(str(row['id']), i, json.dumps(row))
-                     for i, row in enumerate(rows[start:start+250], start)])
+            sync_directory(cursor, apply=True)
             db.commit()
 
 

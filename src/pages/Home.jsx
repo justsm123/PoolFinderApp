@@ -30,7 +30,10 @@ export default function Home() {
         <HeroSearch />
         <section className="container browse">
           <header>
-            <h2>Explore by pool type.</h2>
+            <div>
+              <h2>Explore by pool type.</h2>
+              <small>Photos are illustrative.</small>
+            </div>
             <Link to="/search">
               View all pools <ArrowRight size={18} />
             </Link>

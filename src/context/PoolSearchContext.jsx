@@ -1,3 +1,4 @@
+import { readList, writeStorage } from '../utils/storage';
 import postalCenters from '../data/postalCenters.json';
 import { useAccount } from './Account';
 import React, {
@@ -5,12 +6,41 @@ import React, {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { pools as directory, findPools } from '../data/pools';
 import { haversineDistance } from '../utils/distance';
 
 const PoolSearchContext = createContext(null);
+
+const isId = (id) => typeof id === 'string' || Number.isFinite(id);
+function isBooking(entry) {
+  return (
+    isId(entry?.id) &&
+    isId(entry.poolId) &&
+    Number.isInteger(entry.guests) &&
+    ['poolName', 'date', 'timeSlot', 'totalPrice'].every(
+      (key) => typeof entry[key] === 'string',
+    ) &&
+    [entry.poolAddress, entry.poolGradient].every(
+      (value) => value == null || typeof value === 'string',
+    )
+  );
+}
+
+function useStoredList(key, initialize) {
+  const [items, setItems] = useState(() => initialize(readList(key)));
+  const latest = useRef(items);
+  const [failed, setFailed] = useState(false);
+  function update(transform) {
+    const next = transform(latest.current);
+    latest.current = next;
+    setItems(next);
+    setFailed(!writeStorage('localStorage', key, JSON.stringify(next)));
+  }
+  return [items, update, failed];
+}
 
 const defaultFilters = {
   query: '',
@@ -36,69 +66,29 @@ export const PoolSearchProvider = ({ children }) => {
     ...user?.preferences,
   });
 
-  // Favorites & Bookings State persisted in localStorage
-  const [favorites, setFavorites] = useState(() => {
-    try {
-      const stored = localStorage.getItem(storageKey('pool_favorites'));
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [bookings, setBookings] = useState(() => {
-    try {
-      const stored = localStorage.getItem(storageKey('pool_bookings'));
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const toggleFavorite = useCallback(
-    (poolId) => {
-      setFavorites((prev) => {
-        const idStr = String(poolId);
-        const updated = prev.includes(idStr)
-          ? prev.filter((id) => id !== idStr)
-          : [...prev, idStr];
-        localStorage.setItem(
-          storageKey('pool_favorites'),
-          JSON.stringify(updated),
-        );
-        return updated;
-      });
-    },
-    [storageKey],
+  const [favorites, setFavorites, favoritesFailed] = useStoredList(
+    storageKey('pool_favorites'),
+    (items) => [...new Set(items.filter(isId).map(String))],
+  );
+  const [bookings, setBookings, bookingsFailed] = useStoredList(
+    storageKey('pool_bookings'),
+    (items) => items.filter(isBooking),
   );
 
-  const addBooking = useCallback(
-    (bookingDetails) => {
-      setBookings((prev) => {
-        const updated = [bookingDetails, ...prev];
-        localStorage.setItem(
-          storageKey('pool_bookings'),
-          JSON.stringify(updated),
-        );
-        return updated;
-      });
-    },
-    [storageKey],
-  );
+  function toggleFavorite(poolId) {
+    const id = String(poolId);
+    setFavorites((items) =>
+      items.includes(id) ? items.filter((item) => item !== id) : [...items, id],
+    );
+  }
 
-  const cancelBooking = useCallback(
-    (bookingId) => {
-      setBookings((prev) => {
-        const updated = prev.filter((b) => b.id !== bookingId);
-        localStorage.setItem(
-          storageKey('pool_bookings'),
-          JSON.stringify(updated),
-        );
-        return updated;
-      });
-    },
-    [storageKey],
-  );
+  function addBooking(details) {
+    setBookings((items) => [details, ...items]);
+  }
+
+  function cancelBooking(id) {
+    setBookings((items) => items.filter((booking) => booking.id !== id));
+  }
 
   // Retain only rounded distances for this view. Never store or transmit the origin.
   const searchCoordinates = useCallback((lat, lng, label = 'My Location') => {
@@ -146,7 +136,7 @@ export const PoolSearchProvider = ({ children }) => {
 
     // Filter by name/description text
     if (filters.query.trim()) {
-      const q = filters.query.toLowerCase();
+      const q = filters.query.trim().toLowerCase();
       list = list.filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
@@ -283,6 +273,11 @@ export const PoolSearchProvider = ({ children }) => {
         cancelBooking,
       }}
     >
+      {(favoritesFailed || bookingsFailed) && (
+        <p role="alert">
+          Browser storage unavailable. Changes may be lost when you leave.
+        </p>
+      )}
       {children}
     </PoolSearchContext.Provider>
   );

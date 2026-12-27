@@ -1,3 +1,4 @@
+import { readSession, writeStorage } from '../../utils/storage';
 import PropTypes from 'prop-types';
 import { useState } from 'react';
 
@@ -32,7 +33,7 @@ const CROWD_LEVELS = {
 
 const CrowdMeter = ({ poolId }) => {
   const [report, setReport] = useState(() =>
-    sessionStorage.getItem(`crowd_report_${poolId}`),
+    readSession(`crowd_report_${poolId}`),
   );
   const [isReporting, setIsReporting] = useState(false);
   const [hour] = useState(() => new Date().getHours());
@@ -46,7 +47,7 @@ const CrowdMeter = ({ poolId }) => {
   const currentLevel = hasReported ? report : estimate;
 
   const handleReport = (level) => {
-    sessionStorage.setItem(`crowd_report_${poolId}`, level);
+    writeStorage('sessionStorage', `crowd_report_${poolId}`, level);
     setReport(level);
     setIsReporting(false);
   };

@@ -57,7 +57,7 @@ export default function Account() {
       setVisible(false);
     } catch (err) {
       setError(err.message);
-      if (!sessionStorage.getItem('poolfinder.session')) setDraft(null);
+      if (!user) setDraft(null);
     } finally {
       setBusy(false);
     }
