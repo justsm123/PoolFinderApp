@@ -19,7 +19,8 @@ const options = {
   ],
 };
 export default function Account() {
-  const oasis = useLocation().pathname === '/my-oasis';
+  const { pathname, state } = useLocation();
+  const oasis = pathname === '/my-oasis';
   const { updateFilter, resetFilters } = usePoolSearchContext();
   const { user, request, offline } = useAccount();
   const [register, setRegister] = useState(false);
@@ -86,6 +87,9 @@ export default function Account() {
                   ? 'Log in to access My Oasis.'
                   : 'Log in to use your saved search preferences.'}
           </p>
+          {state?.passwordUpdated && !user && !register && (
+            <p role="status">Password updated. Log in with your new password.</p>
+          )}
           {offline && !user && (
             <p role="alert">Couldn’t restore your session. Try reloading.</p>
           )}
@@ -164,6 +168,11 @@ export default function Account() {
                 </button>
               </div>
             </>
+          )}
+          {!user && !register && (
+            <Link className="switch" to="/forgot-password">
+              Forgot password?
+            </Link>
           )}
           {error && <p role="alert">{error}</p>}
           {saved && (

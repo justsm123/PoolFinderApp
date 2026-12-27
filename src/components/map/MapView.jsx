@@ -10,7 +10,7 @@ import StarRating from '../shared/StarRating';
 // Custom HTML marker maker
 const makeIcon = (pool, isSelected) =>
   L.divIcon({
-    className: '',
+    className: isSelected ? 'selected-pool-marker' : '',
     html: `
       <div style="
         background: ${pool.color || '#00c4cc'};
@@ -99,6 +99,8 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
       {poolList.map((pool) => (
         <Marker
           key={pool.id}
+          title={pool.name}
+          zIndexOffset={pool.id === selectedId ? 1000 : 0}
           position={[pool.lat, pool.lng]}
           icon={makeIcon(pool, pool.id === selectedId)}
           eventHandlers={{

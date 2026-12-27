@@ -15,8 +15,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import db_config
+from recovery import recovery, init_recovery
 
 app = Flask(__name__)
+app.register_blueprint(recovery)
 if os.getenv('POOL_TRUST_PROXY') == '1':
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 app.config['MAX_CONTENT_LENGTH'] = 16384
@@ -92,8 +94,14 @@ def init_db():
             message TEXT NOT NULL, category VARCHAR(32) NOT NULL,
             status VARCHAR(20) DEFAULT 'new', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB""")
+        init_recovery(cursor)
+        cursor.execute("SHOW COLUMNS FROM contact_requests")
+        columns = {row[0] for row in cursor.fetchall()}
+        for field, size in [('name', 100), ('subject', 160), ('related', 500)]:
+            if field not in columns:
+                cursor.execute(f"ALTER TABLE contact_requests ADD COLUMN {field} VARCHAR({size})")
         cursor.execute('SELECT COUNT(*) FROM directory_pools')
-        if not cursor.fetchone()[0]:
+        if not cursor.fetchone()[0] or os.getenv('POOL_SYNC_ON_START') == '1':
             sync_directory(cursor, apply=True)
             db.commit()
 
@@ -109,7 +117,7 @@ def directory():
 def visit():
     page = g.data.get('page')
     if not isinstance(page, str) or not re.fullmatch(
-            r'/(?:account|contact|map|search|my-oasis|pool/[a-zA-Z0-9_-]{1,100}|404)?', page):
+            r'/(?:account|forgot-password|reset-password|contact|map|search|my-oasis|pool/[a-zA-Z0-9_-]{1,100}|404)?', page):
         return jsonify(error='Invalid page'), 400
     g.cursor.execute('INSERT INTO page_visits (ip_address,page) VALUES (%s,%s)',
                      (request.remote_addr, page))
@@ -125,16 +133,31 @@ def contact():
         return jsonify(error='Enter a valid email.'), 400
     if not isinstance(message, str) or not 1 <= len(message.strip()) <= 2000:
         return jsonify(error='Enter a message of up to 2000 characters.'), 400
-    category = 'general'
+    details = {}
+    for field, size in [('name', 100), ('subject', 160), ('related', 500)]:
+        value = g.data.get(field, '')
+        if not isinstance(value, str) or len(value) > size:
+            return jsonify(error=f'Invalid {field} field.'), 400
+        details[field] = value.strip()
+    if 'subject' in g.data and not details['subject']:
+        return jsonify(error='Enter a subject.'), 400
+    category = g.data.get('category')
+    if category is not None and category not in ('general', 'account', 'listing', 'feedback'):
+        return jsonify(error='Select a valid category.'), 400
+    category = category or infer_category(message)
+    g.cursor.execute("""INSERT INTO contact_requests (email,message,category,name,subject,related)
+        VALUES (%s,%s,%s,%s,%s,%s)""",
+        (email.strip(), message.strip(), category, details['name'], details['subject'], details['related']))
+    g.db.commit()
+    return jsonify(ticket=g.cursor.lastrowid), 201
+
+
+def infer_category(message):
     for label, pattern in [('account', r'login|log in|password|register|sign up|account'),
                            ('listing', r'pool|address|hours|closed|listing|price')]:
         if re.search(pattern, message, re.I):
-            category = label
-            break
-    g.cursor.execute('INSERT INTO contact_requests (email,message,category) VALUES (%s,%s,%s)',
-                     (email.strip(), message.strip(), category))
-    g.db.commit()
-    return jsonify(ticket=g.cursor.lastrowid), 201
+            return label
+    return 'general'
 
 
 @app.before_request
@@ -194,7 +217,7 @@ def authenticate():
             return jsonify(error='Email already registered. Try logging in.'), 409
         account_id = g.cursor.lastrowid
     else:
-        g.cursor.execute('SELECT * FROM pool_accounts WHERE email=%s', (email,))
+        g.cursor.execute('SELECT * FROM pool_accounts WHERE email=%s FOR UPDATE', (email,))
         row = g.cursor.fetchone()
         if not row or not check_password_hash(row['password_hash'], password):
             return jsonify(error='Incorrect email or password.'), 401

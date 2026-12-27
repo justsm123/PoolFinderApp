@@ -67,7 +67,12 @@ export function setDirectory(rows) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 const normalize = (value) =>
-  value.toLowerCase().replace(/[.,]/g, '').replace(/\s+/g, ' ').trim();
+  value
+    .toLowerCase()
+    .replace(/\./g, '')
+    .replace(/,/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 export function findPools(value) {
   const q = normalize(value);

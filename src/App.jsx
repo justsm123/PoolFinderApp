@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import PasswordRecovery from './pages/PasswordRecovery';
 import Contact from './pages/Contact';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import './App.css';
@@ -25,7 +26,7 @@ function Site() {
     lastVisit.current = key;
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     const page =
-      /^\/(account|contact|map|search|my-oasis|pool\/[a-zA-Z0-9_-]{1,100})?$/.test(
+      /^\/(account|forgot-password|reset-password|contact|map|search|my-oasis|pool\/[a-zA-Z0-9_-]{1,100})?$/.test(
         pathname,
       )
         ? pathname
@@ -41,6 +42,8 @@ function Site() {
   return (
     <PoolSearchProvider key={user?.id ?? 'guest'}>
       <Routes>
+        <Route path="/forgot-password" element={<PasswordRecovery />} />
+        <Route path="/reset-password" element={<PasswordRecovery reset />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/account" element={<Account />} />
         <Route path="/" element={<Home />} />

@@ -125,8 +125,9 @@ const PoolDetail = () => {
         {/* Hero banner */}
         <div
           style={{
-            minHeight: 280,
-            paddingTop: 36,
+            paddingTop: 20,
+            textAlign: 'left',
+            overflowWrap: 'anywhere',
             background:
               'linear-gradient(115deg, #001d34, #004660 70%, #006370)',
             position: 'relative',
@@ -330,7 +331,7 @@ const PoolDetail = () => {
                       marginBottom: 2,
                     }}
                   >
-                    See on Map
+                    Pool location
                   </p>
                   <p
                     style={{
@@ -342,7 +343,7 @@ const PoolDetail = () => {
                   </p>
                 </div>
                 <Link
-                  to="/map"
+                  to={`/map?pool=${encodeURIComponent(pool.id)}`}
                   className="btn btn-outline btn-sm"
                   style={{
                     display: 'inline-flex',
@@ -350,7 +351,7 @@ const PoolDetail = () => {
                     fontSize: '0.75rem',
                   }}
                 >
-                  🗺️ Map View
+                  See on Map
                 </Link>
               </div>
             </div>

@@ -1,7 +1,7 @@
 import { useDirectoryPage } from '../hooks/useDirectoryPage';
 import { DirectoryPages } from '../components/shared/DirectoryPages';
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import MapView from '../components/map/MapView';
 import Badge from '../components/shared/Badge';
@@ -10,10 +10,12 @@ import StarRating from '../components/shared/StarRating';
 import { usePoolSearchContext } from '../context/PoolSearchContext';
 
 const MapViewPage = () => {
-  const [selectedId, setSelectedId] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('pool');
+  const [selection, setSelectedId] = useState(undefined);
   const navigate = useNavigate();
 
-  const { results, loading, searchName, searchLocation } =
+  const { results, loading, searchName, searchLocation, fetchPoolById } =
     usePoolSearchContext();
 
   const [locQuery, setLocQuery] = useState('');
@@ -31,16 +33,28 @@ const MapViewPage = () => {
 
   const handleLocationSearch = (e) => {
     e.preventDefault();
+    if (requested) setParams({});
+    setSelectedId(null);
     searchLocation(locQuery);
   };
 
-  const pagination = useDirectoryPage(results, 48);
+  const target = requested ? fetchPoolById(requested) : null;
+  const selectedId = selection === undefined ? target?.id : selection;
+  const listings = useMemo(
+    () =>
+      target
+        ? [target, ...results.filter((pool) => pool.id !== target.id)]
+        : results,
+    [target, results],
+  );
+  const pagination = useDirectoryPage(listings, 48);
   const selected = pagination.items.find((p) => p.id === selectedId);
 
   return (
     <>
       <Navbar />
       <div
+        className="map-layout"
         style={{
           display: 'flex',
           height: 'calc(100vh - var(--navbar-height))',
@@ -49,6 +63,7 @@ const MapViewPage = () => {
       >
         {/* Left panel */}
         <div
+          className="map-panel"
           style={{
             width: 340,
             background: 'var(--bg-secondary)',
@@ -125,7 +140,7 @@ const MapViewPage = () => {
             </form>
 
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              {results.length} pools in{' '}
+              {listings.length} pools ·{' '}
               <span style={{ color: 'var(--accent-cyan)', fontWeight: 650 }}>
                 {searchName}
               </span>
@@ -140,6 +155,7 @@ const MapViewPage = () => {
           </div>
           {/* Pool list */}
           <div
+            className="map-results"
             key={pagination.page}
             style={{
               overflowY: 'auto',
@@ -272,7 +288,11 @@ const MapViewPage = () => {
           {/* Selected pool detail panel */}
           {selected && !loading && (
             <div
+              className="map-selection"
               style={{
+                maxHeight: '45%',
+                overflowY: 'auto',
+                flexShrink: 0,
                 borderTop: '1px solid var(--border-accent)',
                 padding: '16px 20px',
                 background: 'rgba(0,196,204,0.06)',
@@ -295,9 +315,7 @@ const MapViewPage = () => {
                       fontSize: '0.95rem',
                       color: 'var(--text-primary)',
                       marginBottom: 4,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     {selected.name}
@@ -322,7 +340,7 @@ const MapViewPage = () => {
                   lineHeight: 1.6,
                 }}
               >
-                {selected.description.slice(0, 100)}...
+                {selected.address}
               </p>
               <button
                 className="btn btn-primary btn-sm"
@@ -340,7 +358,7 @@ const MapViewPage = () => {
         </div>
 
         {/* Map */}
-        <div style={{ flex: 1, position: 'relative' }}>
+        <div className="map-canvas" style={{ flex: 1, position: 'relative' }}>
           {loading ? (
             <div
               style={{
@@ -366,9 +384,12 @@ const MapViewPage = () => {
 
       <style>{`
         @media (max-width: 768px) {
-          div[style*="width: 340px"] { width: 100% !important; height: 40% !important; }
-          div[style*="flex: 1"][style*="position: relative"] { height: 60% !important; }
-          div[style*="display: flex"][style*="calc(100vh"] { flex-direction: column !important; }
+          .map-layout { flex-direction: column; }
+          .map-panel { width: 100% !important; height: 46%; overflow-y: auto !important; }
+          .map-panel > div { flex-shrink: 0 !important; }
+          .map-results { min-height: 150px; }
+          .map-selection { order: -1; max-height: none !important; }
+          .map-canvas { min-height: 0; }
         }
       `}</style>
     </>

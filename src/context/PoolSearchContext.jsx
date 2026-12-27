@@ -93,17 +93,13 @@ export const PoolSearchProvider = ({ children }) => {
   // Retain only rounded distances for this view. Never store or transmit the origin.
   const searchCoordinates = useCallback((lat, lng, label = 'My Location') => {
     setSearchName(label);
-    const sorted = directory.map((pool) => ({
-      ...pool,
-      distance: Number(
-        haversineDistance(lat, lng, pool.lat, pool.lng).toFixed(1),
-      ),
-    }));
-    setPools(
-      label === 'My Location'
-        ? sorted
-        : sorted.filter((pool) => pool.distance <= 25),
-    );
+    const matches = [];
+    for (const pool of directory) {
+      const distance = haversineDistance(lat, lng, pool.lat, pool.lng);
+      if (label !== 'My Location' && distance > 25) continue;
+      matches.push({ ...pool, distance: Number(distance.toFixed(1)) });
+    }
+    setPools(matches);
     setFilters((prev) => ({ ...prev, sortBy: 'distance' }));
   }, []);
 

@@ -14,6 +14,7 @@ import coast from '../../photos/coast.jpg';
 import garden from '../../photos/garden.jpg';
 const scenes = [dusk, coast, garden];
 const HeroSearch = () => {
+  const locationRequest = useRef(0);
   const dialog = useRef(null);
   const [geoError, setGeoError] = useState('');
   const [scene, setScene] = useState(0);
@@ -37,17 +38,21 @@ const HeroSearch = () => {
       setGeoError('Location is unavailable. Search by city instead.');
       return;
     }
+    const request = ++locationRequest.current;
+    const isCurrent = () =>
+      request === locationRequest.current && dialog.current?.open;
     setGeoLoading(true);
     navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        if (!dialog.current?.open) return;
+      (position) => {
+        if (!isCurrent()) return;
         const { latitude, longitude } = position.coords;
         applyPreferences();
-        await searchCoordinates(latitude, longitude, 'My Location');
+        searchCoordinates(latitude, longitude, 'My Location');
         setGeoLoading(false);
         navigate('/search', { state: { nearby: true } });
       },
       (err) => {
+        if (!isCurrent()) return;
         setGeoError(
           err.code === 1
             ? 'Permission denied. You can still search by city.'
@@ -97,6 +102,7 @@ const HeroSearch = () => {
           className="location-options"
           ref={dialog}
           onClose={() => {
+            locationRequest.current++;
             setGeoLoading(false);
             setGeoError('');
           }}

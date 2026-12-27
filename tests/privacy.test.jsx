@@ -1,3 +1,5 @@
+import postalCenters from '../src/data/postalCenters.json';
+import { haversineDistance } from '../src/utils/distance';
 import { expect, test, rs } from '@rstest/core';
 import { renderHook, act } from '@testing-library/react';
 import {
@@ -62,4 +64,19 @@ test('all 50 states and DC have non-demo listings searchable by code and name', 
         Math.abs(p.lng) <= 180,
     ),
   ).toBe(true);
+});
+
+test('ZIP search checks the 25-mile limit before rounding distances', () => {
+  const { result } = renderHook(usePoolSearchContext, {
+    wrapper: PoolSearchProvider,
+  });
+  for (const zip of ['10001', '30312']) {
+    act(() => result.current.searchLocation(zip));
+    const expected = pools.filter(
+      (pool) =>
+        haversineDistance(...postalCenters[zip], pool.lat, pool.lng) <= 25,
+    );
+    const ids = (rows) => rows.map((pool) => String(pool.id)).sort();
+    expect(ids(result.current.results)).toEqual(ids(expected));
+  }
 });

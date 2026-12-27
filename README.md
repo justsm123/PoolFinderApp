@@ -14,7 +14,9 @@ Open [PoolFinder](http://127.0.0.1:3190/). Keep the API running on port 8190 for
 
 ## Directory updates
 
-After [rebuilding the source snapshot](scripts/README.md), run `python3 BackendService/sync_directory.py` to preview changes. Add `--apply` to import new listings and replace matching records with snapshot data in one transaction. Review manual edits before applying. Database-only listings are retained. An automated refresh job can run the apply command after a successful build and validation.
+After [rebuilding the source snapshot](scripts/README.md), run `python3 BackendService/sync_directory.py` to preview changes. Add `--apply` to import new listings and replace matching records with snapshot data in one transaction. Review manual edits before applying. Database-only listings are retained. For automatic processing, set `POOL_SYNC_ON_START=1` on the API server and start the API with `npm run accounts` or `npm run dev`. Each initialization imports the current local snapshot, including updates to matching IDs. Leave this disabled when manual edits must take precedence. This does not download new source data. Without the flag only an empty directory is seeded.
+
+See [account setup](BackendService/ACCOUNTS.md#password-recovery) to configure password reset emails.
 
 ## Map costs (PF-007)
 

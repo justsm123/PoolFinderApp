@@ -47,6 +47,10 @@ export default function Contact() {
                 Please leave out passwords and payment details.
               </p>
               <label>
+                Name (optional)
+                <input name="name" autoComplete="name" maxLength={100} />
+              </label>
+              <label>
                 Email
                 <input
                   name="email"
@@ -55,6 +59,28 @@ export default function Contact() {
                   maxLength={254}
                   defaultValue={user?.email}
                 />
+              </label>
+              <label>
+                Inquiry category
+                <select name="category">
+                  <option value="general">General question</option>
+                  <option value="listing">Pool listing or correction</option>
+                  <option value="account">Account help</option>
+                  <option value="feedback">Feedback</option>
+                </select>
+              </label>
+              <label>
+                Subject
+                <input
+                  name="subject"
+                  required
+                  maxLength={160}
+                  pattern=".*[^ ].*"
+                />
+              </label>
+              <label>
+                Related pool or URL (optional)
+                <input name="related" maxLength={500} />
               </label>
               <label>
                 Message

@@ -39,6 +39,7 @@
   display: block;
   margin-top: 18px;
 }
+.account select,
 .account textarea,
 .account input:not([type='checkbox']) {
   width: 100%;
@@ -64,6 +65,8 @@
   font-size: 16px;
 }
 .account .switch {
+  display: block;
+  text-align: center;
   font-size: 14px;
   color: #006b99;
   font-weight: 700;
