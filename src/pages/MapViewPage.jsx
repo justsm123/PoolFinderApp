@@ -1,3 +1,4 @@
+import { hasCoordinates } from '../data/pools';
 import { useDirectoryPage } from '../hooks/useDirectoryPage';
 import { DirectoryPages } from '../components/shared/DirectoryPages';
 import { useEffect, useMemo, useState } from 'react';
@@ -38,15 +39,15 @@ const MapViewPage = () => {
     searchLocation(locQuery);
   };
 
-  const target = requested ? fetchPoolById(requested) : null;
+  const requestedPool = requested ? fetchPoolById(requested) : null;
+  const target = hasCoordinates(requestedPool) ? requestedPool : null;
   const selectedId = selection === undefined ? target?.id : selection;
-  const listings = useMemo(
-    () =>
-      target
-        ? [target, ...results.filter((pool) => pool.id !== target.id)]
-        : results,
-    [target, results],
-  );
+  const listings = useMemo(() => {
+    const mapped = results.filter(hasCoordinates);
+    return target
+      ? [target, ...mapped.filter((pool) => pool.id !== target.id)]
+      : mapped;
+  }, [target, results]);
   const pagination = useDirectoryPage(listings, 48);
   const selected = pagination.items.find((p) => p.id === selectedId);
 

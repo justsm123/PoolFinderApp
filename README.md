@@ -2,21 +2,17 @@
 
 ## Local setup
 
-Install Node 22.12+, Python 3 and MySQL. Follow the [database setup](BackendService/ACCOUNTS.md), then run these commands from the repository root.
+Follow the [installation, database and admin setup guide](BackendService/ACCOUNTS.md) to configure the Flask backend, initialize MySQL and create the first admin from a terminal. With the virtual environment active, run `npm run dev`.
 
-```sh
-npm install
-python3 -m pip install -r BackendService/requirements.txt
-npm run dev
-```
+[Public PoolFinder](http://127.0.0.1:3190/) supports guest browsing and browser-local My Oasis lists. Use **[Login](http://127.0.0.1:3190/account)** beside My Oasis or [Sign up](http://127.0.0.1:3190/register). The server sends members to the homepage and authorized staff to the dashboard. Public signup creates only a regular member. The [management dashboard](BackendService/ACCOUNTS.md#managing-the-directory) supports submissions, approval, editing, deletion and report resolution. Both `/admin` and `/api` must reach Flask in production.
 
-Open [PoolFinder](http://127.0.0.1:3190/). Keep the API running on port 8190 for login, registration, contact, visits and directory access. Run `python3 BackendService/test_accounts.py` while both services are running.
+## Submit a pool
+
+[Submit a pool](http://127.0.0.1:3190/submit-pool) as a guest or member. Sign in before submitting to track decisions in [My Submissions](http://127.0.0.1:3190/dashboard). Public listings require approval. See the [review workflow, API and migration instructions](BackendService/ACCOUNTS.md#submission-and-publication).
 
 ## Directory updates
 
-After [rebuilding the source snapshot](scripts/README.md), run `python3 BackendService/sync_directory.py` to preview changes. Add `--apply` to import new listings and replace matching records with snapshot data in one transaction. Review manual edits before applying. Database-only listings are retained. For automatic processing, set `POOL_SYNC_ON_START=1` on the API server and start the API with `npm run accounts` or `npm run dev`. Each initialization imports the current local snapshot, including updates to matching IDs. Leave this disabled when manual edits must take precedence. This does not download new source data. Without the flag only an empty directory is seeded.
-
-See [account setup](BackendService/ACCOUNTS.md#password-recovery) to configure password reset emails.
+After [rebuilding the source snapshot](scripts/README.md), run `python3 BackendService/sync_directory.py` to preview changes. Add `--apply` to import new listings and replace matching unreviewed records with snapshot data in one transaction. Review manual edits before applying. Database-only listings are retained. For automatic processing, set `POOL_SYNC_ON_START=1` on the API server and start the API with `npm run accounts` or `npm run dev`. Each initialization imports the current local snapshot, including updates to matching unreviewed IDs. Admin edits and deletions are preserved. Leave this disabled when manual edits must take precedence. This does not download new source data. Without the flag only an empty directory is seeded.
 
 ## Map costs (PF-007)
 

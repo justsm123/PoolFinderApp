@@ -8,7 +8,10 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 3190,
-    proxy: { '/api': 'http://127.0.0.1:8190' },
+    proxy: {
+      '/api': 'http://127.0.0.1:8190',
+      '/admin': 'http://127.0.0.1:8190',
+    },
   },
   html: {
     favicon: './public/favicon.svg',

@@ -21,19 +21,12 @@
   font-weight: 400;
   letter-spacing: -1px;
 }
-.mast .oasis,
-.mast .login-link {
+.mast .oasis {
   border: 1px solid #626468;
   border-radius: 2px;
 }
-.mast .login-link {
-  background: white;
-  color: #10171c;
-  padding-block: 10px;
-}
 .mast .oasis:hover,
-.mast .oasis.active,
-.mast .login-link:hover {
+.mast .oasis.active {
   background: #23455d;
   color: white;
 }

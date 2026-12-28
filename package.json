@@ -6,7 +6,7 @@
   "scripts": {
     "build": "rsbuild build",
     "check": "biome check --write",
-    "dev": "python3 BackendService/dev.py",
+    "dev": ".venv/bin/python BackendService/dev.py",
     "format": "prettier --write .",
     "lint": "eslint .",
     "preview": "rsbuild preview",
@@ -14,7 +14,7 @@
     "test:watch": "rstest --watch",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "accounts": "python3 BackendService/accounts.py"
+    "accounts": ".venv/bin/python BackendService/accounts.py"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

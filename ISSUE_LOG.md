@@ -1,6 +1,6 @@
 # Pool Finder App issue log
 
-**16 tracked · 15 resolved in code · 1 awaiting live email verification**
+**December 27, 2026 update** — [Member accounts and admin access](BackendService/ACCOUNTS.md) are separate. Guest browsing and My Oasis remain available. Member signup and login are optional. Password recovery remains retired.
 
 December 26, 2026 review of the six medium-priority issues in the open issues report. PF-001 and PF-004 were already resolved and are included in the totals.
 
@@ -18,10 +18,10 @@ December 26, 2026 review of the six medium-priority issues in the open issues re
 | PF-012 | Resolved | Registration passed integration testing. An incomplete success response now shows a retryable error. |
 | PF-013 | Resolved | Reduced the pool details banner padding, removed the fixed minimum height and left-aligned its content. |
 | PF-014 | Resolved | Contact submissions store name, email, category, subject, message and related pool or URL. Existing clients can still submit email and message alone. |
-| PF-015 | Pending live delivery | Login and password recovery work with captured mail. Configure [SMTP and the public origin](BackendService/ACCOUNTS.md#password-recovery) and verify receipt in a controlled inbox before closing. |
+| PF-015 | Retired | Public password recovery was removed with public accounts. |
 | PF-016 | Resolved | See on Map selects the pool by ID, shows the address and centers the highlighted marker after map consent. |
 
-## Verification
+## December 26 verification (historical)
 
 - All 14 frontend tests passed, including new coverage for password recovery, comma-separated cities, canceled geolocation and ZIP radius boundaries. Lint and the production build passed.
 - Isolated Chrome runs at 390 and 1440 pixels used the 4,787-row fixture and simulated API responses. Both verified the map marker position for the last listing, contact confirmation, password mismatch handling and return to login. External map tiles were blocked.

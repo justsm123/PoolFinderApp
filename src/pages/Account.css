@@ -101,3 +101,6 @@
   font: inherit;
   resize: vertical;
 }
+.account a.switch:hover {
+  text-decoration: underline;
+}

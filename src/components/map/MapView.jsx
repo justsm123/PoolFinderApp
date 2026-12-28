@@ -7,6 +7,12 @@ import PropTypes from 'prop-types';
 import Badge from '../shared/Badge';
 import StarRating from '../shared/StarRating';
 
+function markerPrice(value) {
+  const span = document.createElement('span');
+  span.textContent = value.length > 16 ? value.slice(0, 15) + '…' : value;
+  return span.innerHTML;
+}
+
 // Custom HTML marker maker
 const makeIcon = (pool, isSelected) =>
   L.divIcon({
@@ -31,7 +37,7 @@ const makeIcon = (pool, isSelected) =>
         transform: ${isSelected ? 'scale(1.1)' : 'scale(1)'};
         transition: transform 0.2s ease, box-shadow 0.2s ease;
       ">
-        <span>${pool.priceDisplay}</span>
+        <span>${markerPrice(pool.priceDisplay)}</span>
         <span style="opacity:0.85; font-size:9px;">${'★'.repeat(Math.round(pool.rating))} ${pool.type.split(' ')[0]}</span>
       </div>`,
     iconSize: [90, 42],

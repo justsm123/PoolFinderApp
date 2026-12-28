@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import Navbar from '../components/layout/Navbar';
-import { useAccount } from '../context/Account';
 import './Account.css';
 
 export default function Contact() {
-  const { user } = useAccount();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [ticket, setTicket] = useState(null);
@@ -43,8 +41,8 @@ export default function Contact() {
           ) : (
             <>
               <p>
-                Report a listing change or ask for help with your account.
-                Please leave out passwords and payment details.
+                Report a listing change or ask for help using PoolFinder. Please
+                leave out passwords and payment details.
               </p>
               <label>
                 Name (optional)
@@ -52,20 +50,14 @@ export default function Contact() {
               </label>
               <label>
                 Email
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  maxLength={254}
-                  defaultValue={user?.email}
-                />
+                <input name="email" type="email" required maxLength={254} />
               </label>
               <label>
                 Inquiry category
                 <select name="category">
                   <option value="general">General question</option>
                   <option value="listing">Pool listing or correction</option>
-                  <option value="account">Account help</option>
+
                   <option value="feedback">Feedback</option>
                 </select>
               </label>

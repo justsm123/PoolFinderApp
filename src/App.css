@@ -636,7 +636,7 @@ ul {
 .toggle {
   display: none;
 }
-@media (max-width: 760px) {
+@media (max-width: 1010px) {
   .links {
     display: none;
   }
@@ -678,20 +678,7 @@ ul {
   align-items: center;
   gap: 12px;
 }
-.login-link {
-  color: white;
-  background: #0078b1;
-  font-size: 15px;
-  font-weight: 700;
-  padding: 11px 20px;
-  border-radius: 30px;
-}
-.login-link:hover,
-.login-link.active {
-  color: white;
-  background: #005986;
-}
-@media (max-width: 940px) {
+@media (max-width: 1120px) {
   .oasis span {
     display: none;
   }
@@ -702,14 +689,10 @@ ul {
     gap: 18px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 1010px) {
   .account-links {
     margin-left: auto;
     gap: 6px;
-  }
-  .login-link {
-    padding: 9px 12px;
-    font-size: 13px;
   }
 }
 @media (max-width: 390px) {
@@ -721,9 +704,6 @@ ul {
   }
   .account-links .oasis {
     padding: 6px;
-  }
-  .login-link {
-    padding: 9px 8px;
   }
 }
 .directory-pages {
@@ -747,4 +727,25 @@ ul {
 .directory-pages button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.mast .member-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  background: #fff;
+  color: #102531;
+  border-radius: 6px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.mast .member-link:hover {
+  background: #ccefff;
+}
+@media (max-width: 480px) {
+  .mast .member-link {
+    padding: 10px;
+    font-size: 14px;
+  }
 }

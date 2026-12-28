@@ -1,6 +1,6 @@
 import { usePoolSearchContext } from '../context/PoolSearchContext';
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, UserRound } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import { useAccount } from '../context/Account';
@@ -19,11 +19,11 @@ const options = {
   ],
 };
 export default function Account() {
-  const { pathname, state } = useLocation();
-  const oasis = pathname === '/my-oasis';
+  const navigate = useNavigate();
+  const register = useLocation().pathname === '/register';
   const { updateFilter, resetFilters } = usePoolSearchContext();
-  const { user, request, offline } = useAccount();
-  const [register, setRegister] = useState(false);
+  const { user, request, offline, pending } = useAccount();
+
   const [visible, setVisible] = useState(false);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -43,9 +43,17 @@ export default function Account() {
     setError('');
     setSaved(false);
     try {
-      if (!user)
-        await request(register ? 'register' : 'login', 'POST', credentials);
-      else if (action === 'logout') await request('logout', 'DELETE');
+      if (!user) {
+        const destination = await request(
+          register ? 'register' : 'login',
+          'POST',
+          credentials,
+        );
+        if (destination === '/admin/dashboard')
+          window.location.replace(destination);
+        else navigate('/', { replace: true });
+        return;
+      } else if (action === 'logout') await request('logout', 'DELETE');
       else {
         await request('profile', 'PUT', prefs);
         resetFilters();
@@ -54,7 +62,7 @@ export default function Account() {
         setSaved(true);
       }
       setDraft(null);
-      setRegister(false);
+
       setVisible(false);
     } catch (err) {
       setError(err.message);
@@ -63,6 +71,15 @@ export default function Account() {
       setBusy(false);
     }
   }
+  if (pending)
+    return (
+      <>
+        <Navbar />
+        <main className="page-wrapper" role="status">
+          Loading account…
+        </main>
+      </>
+    );
   return (
     <>
       <Navbar />
@@ -76,19 +93,19 @@ export default function Account() {
               ? 'Pool preferences'
               : register
                 ? 'Create your account'
-                : 'Welcome back'}
+                : 'Log in'}
           </h1>
           <p>
             {user
               ? user.email
               : register
                 ? 'Save your favorite pool types and features.'
-                : oasis
-                  ? 'Log in to access My Oasis.'
-                  : 'Log in to use your saved search preferences.'}
+                : 'Log in to use your saved pool preferences.'}
           </p>
-          {state?.passwordUpdated && !user && !register && (
-            <p role="status">Password updated. Log in with your new password.</p>
+          {user && (
+            <Link className="switch" to="/dashboard">
+              My Submissions
+            </Link>
           )}
           {offline && !user && (
             <p role="alert">Couldn’t restore your session. Try reloading.</p>
@@ -136,6 +153,12 @@ export default function Account() {
             </>
           ) : (
             <>
+              {register && (
+                <label>
+                  Full name (optional)
+                  <input name="fullName" autoComplete="name" maxLength={120} />
+                </label>
+              )}
               <label>
                 Email address
                 <input
@@ -169,11 +192,6 @@ export default function Account() {
               </div>
             </>
           )}
-          {!user && !register && (
-            <Link className="switch" to="/forgot-password">
-              Forgot password?
-            </Link>
-          )}
           {error && <p role="alert">{error}</p>}
           {saved && (
             <p role="status">
@@ -199,19 +217,11 @@ export default function Account() {
               Log out
             </button>
           ) : (
-            <button
-              className="switch"
-              disabled={busy}
-              type="button"
-              onClick={() => {
-                setRegister(!register);
-                setError('');
-              }}
-            >
+            <Link className="switch" to={register ? '/account' : '/register'}>
               {register
-                ? 'Already registered? Log in'
-                : 'New to PoolFinder? Create account'}
-            </button>
+                ? 'Already a member? Log in'
+                : 'New to PoolFinder? Sign up'}
+            </Link>
           )}
         </form>
       </main>

@@ -1,0 +1,70 @@
+"""Public intake and the signed-in submitter's private status history."""
+import json
+import secrets
+
+from flask import Blueprint, g, jsonify, request
+
+from admin import allowed, digest, same_origin
+from listings import body, build_pool, contact_details, validation
+from members import COOKIE
+
+submissions = Blueprint('submissions', __name__)
+
+
+def member_id():
+    token = request.cookies.get(COOKIE)
+    if not token:
+        return None
+    g.cursor.execute("""SELECT account_id FROM member_sessions
+        WHERE digest=%s AND expires>UTC_TIMESTAMP()""", (digest(token),))
+    row = g.cursor.fetchone()
+    return row['account_id'] if row else None
+
+
+@submissions.post('/api/pools/submit')
+def submit():
+    if not same_origin():
+        return jsonify(error='Open the submission form on PoolFinder and try again.'), 403
+    data = body()
+    errors = {}
+    contact = contact_details(data, errors)
+    if data.get('verified') is not True:
+        errors['verified'] = 'Confirm your authority or the accuracy of this information.'
+    for key in ('status', 'submitted_by', 'reviewed_by', 'published_at', 'submitted_at', 'reason'):
+        if key in data:
+            return jsonify(error='Review and account fields are assigned by the server.'), 400
+    # Never copy contact phone into the public listing.
+    data['phone'] = ''
+    key = 'pool-' + secrets.token_hex(12)
+    listing = build_pool(data, None, key, errors, submission=True)
+    if errors:
+        return validation(errors)
+    account = member_id()
+    if request.cookies.get(COOKIE) and not account:
+        return jsonify(error='Your session expired. Log in again or refresh to submit as a guest.'), 401
+    g.cursor.execute('DELETE FROM admin_login_limits WHERE expires<=UTC_TIMESTAMP()')
+    if not (allowed('submit-ip:' + str(request.remote_addr), 10)
+            and allowed('submit-email:' + contact['submitterEmail'], 4)
+            and (not account or allowed('submit-user:' + str(account), 4))):
+        g.db.commit()
+        return jsonify(error='Submission limit reached. Try again in 15 minutes.'), 429, {'Retry-After': '900'}
+    g.cursor.execute("""INSERT INTO directory_pools
+        (pool_id,position_index,listing,status,submitted_by,submitted_at,submitter_name,
+         submitter_email,submitter_phone,submitter_role)
+        VALUES (%s,-1,%s,'pending',%s,UTC_TIMESTAMP(6),%s,%s,%s,%s)""",
+        (key, json.dumps(listing), account, contact['submitterName'], contact['submitterEmail'],
+         contact['submitterPhone'], contact['submitterRole']))
+    g.db.commit()
+    return jsonify(id=key, status='pending', tracked=account is not None), 201
+
+
+@submissions.get('/api/my-submissions')
+def mine():
+    account = member_id()
+    if not account:
+        return jsonify(error='Log in to view your submissions.'), 401
+    g.cursor.execute("""SELECT pool_id AS id,listing->>'$.name' AS name,
+        listing->>'$.address' AS address,status,submitted_at,published_at,
+        CASE WHEN status='rejected' THEN rejection_reason END AS feedback
+        FROM directory_pools WHERE submitted_by=%s ORDER BY submitted_at DESC""", (account,))
+    return jsonify(items=g.cursor.fetchall())

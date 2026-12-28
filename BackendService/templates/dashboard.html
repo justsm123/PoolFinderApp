@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pool directory · PoolFinder Admin</title>
+<style nonce="{{ g.nonce }}">{% include "dashboard.css" %}</style>
+</head>
+<body>
+<header><div class="wrap top">
+ <strong class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 9q4-4 9 0t9 0t8 0M3 16q4-4 9 0t9 0t8 0M3 23q4-4 9 0t9 0t8 0"/></svg>PoolFinder <small>Admin</small></strong>
+ <span class="identity">{{ account.email }}</span>
+ <form method="post" action="/admin/logout"><button>Log out</button></form>
+</div></header>
+<main class="wrap">
+ <div class="row heading"><div><div class="eyebrow">Welcome, Admin</div><h1>Pool directory</h1></div><button id="add" class="primary">＋ Add pool</button></div>
+ <section class="stats" aria-label="Directory totals">
+ {% for key,label,symbol in [('approved','Published pools','✓'),('pending','Pending submissions','◷'),('rejected','Rejected listings','×')] %}
+ <button data-filter="{{ key }}"><span class="icon {{ key }}">{{ symbol }}</span><span>{{ label }}<b id="count-{{ key }}">—</b></span></button>
+ {% endfor %}
+ </section>
+ <section class="panel">
+ <nav aria-label="Directory views">
+ {% for key,label in [('all','All'),('approved','Approved (live)'),('pending','Pending Review'),('rejected','Rejected'),('reports','Reports')] %}
+ <button data-filter="{{ key }}" aria-pressed="{{ 'true' if key=='all' else 'false' }}">{{ label }}{% if key=='pending' %} <span id="pendingBadge" aria-live="polite">(…)</span>{% endif %}</button>
+ {% endfor %}
+ </nav>
+ <div class="tools row" id="filters">
+ <input id="search" type="search" placeholder="Search by pool, city or address" aria-label="Search listings" maxlength="150">
+ <label>Sort by <select id="sort"><option value="newest">Newest</option><option value="name">Name</option><option value="status">Status</option></select></label>
+ </div>
+ <div id="notice" role="status">Loading listings…</div>
+ <div id="content"></div>
+ <div class="row foot"><span id="range"></span><div><button id="prev">Previous</button> <button id="next">Next</button></div></div>
+ </section>
+</main>
+<dialog id="editor" aria-labelledby="title">
+<form id="pool" novalidate>
+ <div class="row"><h2 id="title">Add pool</h2><button type="button" data-close aria-label="Close editor">✕</button></div>
+ <p>Fields marked * are required.</p>
+ {% macro field(name,label,limit,required=false,type='text',extra='') %}
+ <label>{{ label }}{{ ' *' if required }}<input name="{{ name }}" type="{{ type }}" maxlength="{{ limit }}" {% if required %}required{% endif %} {{ extra|safe }}></label>
+ {% endmacro %}
+ <div class="grid">
+ <fieldset class="wide" id="contactFields" disabled hidden>
+ <legend>Submission · private contact details</legend>
+ <p id="submitted"></p>
+ <div class="grid">
+ {{ field('submitterName','Full name',120,true) }}
+ {{ field('submitterEmail','Email',254,true,'email') }}
+ {{ field('submitterPhone','Phone number',40,true,'tel') }}
+ <label>Relationship *<select name="submitterRole">{% for role in roles %}<option>{{role}}</option>{% endfor %}</select></label>
+ </div>
+ </fieldset>
+ {{ field('name','Pool name',150,true) }}
+ <label>Pool type *<select name="type" required>{% for kind in types %}<option>{{kind}}</option>{% endfor %}</select></label>
+ <label class="wide">Description<textarea name="description" maxlength="3000" rows="3"></textarea></label>
+ {{ field('street','Street address',200,true) }}
+ {{ field('city','City',100,true) }}
+ {{ field('state','State / province code',2,true,'text','placeholder="GA" pattern="[A-Za-z]{2}"') }}
+ {{ field('zip','ZIP / postal code',10) }}
+ {{ field('lat','Latitude',24,true,'number','step="any" min="-90" max="90"') }}
+ {{ field('lng','Longitude',24,true,'number','step="any" min="-180" max="180"') }}
+ <label class="wide">Operating hours<textarea name="hours" rows="3" maxlength="1000" placeholder="Mon–Fri 7 am–8 pm&#10;Sat–Sun 9 am–5 pm"></textarea></label>
+ <fieldset class="wide"><legend>Amenities</legend><div class="checks">
+ {% for option in options %}<label><input type="checkbox" name="amenities" value="{{ option }}">{{ {'Accessibility':'ADA accessible','Kiddie Pool':"Kids’ area"}.get(option,option) }}</label>{% endfor %}
+ </div></fieldset>
+ {{ field('pricing','Entry fee / pricing',200) }}
+ {{ field('phone','Public phone',40,false,'tel') }}
+ {{ field('website','Website',1000,false,'url','placeholder="https://"') }}
+ {{ field('bookingUrl','Booking link',1000,false,'url','placeholder="https://"') }}
+ <fieldset class="wide"><legend>Photos</legend>
+ <div id="previews"></div>
+ <div class="grid">
+ {% for i in range(1,6) %}
+ {{ field('imageUrl' if i==1 else 'photo' ~ i,'Photo URL ' ~ i,1000,false,'url','placeholder="https://"') }}
+ {% endfor %}
+ </div></fieldset>
+ <label>Status *<select name="status"><option value="pending">Pending approval</option><option value="approved">Approved (live)</option><option value="rejected">Rejected</option></select></label>
+ <label id="reasonBox" hidden><span id="reasonLabel">Internal rejection reason</span><textarea name="reason" maxlength="500"></textarea></label>
+ </div>
+ <p role="alert"></p>
+ <div class="actions"><button type="button" data-close>Cancel</button><button type="submit" id="saveListing" class="primary">Save listing</button><button type="button" id="requestChanges" hidden>Request changes</button><button type="button" id="publish" class="primary" hidden>Approve &amp; Publish</button></div>
+</form>
+</dialog>
+<dialog id="confirm" aria-labelledby="question">
+<form id="decision">
+ <h2 id="question"></h2><p id="message"></p>
+ <label id="feedback"><span id="feedbackLabel">Internal reason (optional)</span><textarea name="reason" maxlength="500" rows="3"></textarea></label>
+ <p role="alert"></p>
+ <div class="actions"><button type="button" data-close autofocus>Cancel</button><button id="commit" class="danger"></button></div>
+</form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script nonce="{{ g.nonce }}">{% include "dashboard.js" %}</script>
+</body>
+</html>

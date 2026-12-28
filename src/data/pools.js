@@ -5,6 +5,9 @@ export const POOL_TYPES = [
   'Hotel',
   'Community',
   'Athletic Club',
+  'Indoor',
+  'Outdoor',
+  'Lap',
 ];
 export const FEATURES = [
   'Indoor',
@@ -100,7 +103,7 @@ export function findPools(value) {
   return pools.filter((pool) => {
     if (code && pool.state !== code) return false;
     const text = normalize(
-      pool.name + ' ' + pool.address + ' ' + states[pool.state],
+      pool.name + ' ' + pool.address + ' ' + (states[pool.state] ?? ''),
     );
     return terms.every((term) => text.includes(term));
   });
@@ -180,3 +183,6 @@ export const filterPools = ({
 
   return results;
 };
+
+export const hasCoordinates = (pool) =>
+  Number.isFinite(pool?.lat) && Number.isFinite(pool?.lng);

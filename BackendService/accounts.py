@@ -1,36 +1,41 @@
-"""Local PoolFinder account API, served under /api by the frontend proxy."""
+"""PoolFinder public API and private admin pages."""
 import subprocess
 from pathlib import Path
-import hashlib
 import json
 import os
 import re
-import secrets
 from contextlib import closing
 
 import mysql.connector
 from flask import Flask, g, jsonify, request
-from werkzeug.security import check_password_hash, generate_password_hash
+from dotenv import load_dotenv
 
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-import db_config
-from recovery import recovery, init_recovery
+from submissions import submissions
+from members import members, init_members
+from admin import admin, auth, authorize, init_admin
+from listings import listings, init_listings, changed
 
+load_dotenv(Path(__file__).with_name('.env'), interpolate=False)
 app = Flask(__name__)
-app.register_blueprint(recovery)
+app.register_blueprint(submissions)
+app.register_blueprint(members)
+app.register_blueprint(admin)
+app.register_blueprint(auth)
+app.register_blueprint(listings)
 if os.getenv('POOL_TRUST_PROXY') == '1':
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
-app.config['MAX_CONTENT_LENGTH'] = 16384
-TYPES = {'Public', 'Private Rental', 'Hotel', 'Community', 'Athletic Club'}
-FEATURES = {'Indoor', 'Outdoor', 'Heated', 'Saltwater', 'Lap Lanes', 'Accessibility', 'Kiddie Pool'}
+app.config['MAX_CONTENT_LENGTH'] = 65536
 
 
 def connect():
+    if not all(os.getenv(key) for key in ('POOL_DB_USER', 'POOL_DB_NAME', 'POOL_DB_PASSWORD')):
+        raise RuntimeError('Set database credentials in BackendService/.env. See ACCOUNTS.md.')
     return mysql.connector.connect(
-        host=db_config.HOST, port=int(db_config.PORT), database=db_config.DATABASE,
-        user=os.getenv('POOL_DB_USER', db_config.USER),
-        password=os.getenv('POOL_DB_PASSWORD', db_config.PW), connection_timeout=5)
+        host=os.getenv('POOL_DB_HOST', '127.0.0.1'), port=int(os.getenv('POOL_DB_PORT', '3306')),
+        database=os.environ['POOL_DB_NAME'], user=os.environ['POOL_DB_USER'],
+        password=os.environ['POOL_DB_PASSWORD'], connection_timeout=5)
 
 
 def sync_directory(cursor, *, apply=False):
@@ -39,8 +44,10 @@ def sync_directory(cursor, *, apply=False):
         'node', '--input-type=module', '-e',
         "import {pools} from './src/data/seed.js'; console.log(JSON.stringify(pools))"
     ], cwd=Path(__file__).resolve().parents[1]))
-    cursor.execute('SELECT pool_id, position_index, listing FROM directory_pools')
-    existing = {key: (position, json.loads(data)) for key, position, data in cursor}
+    cursor.execute('SELECT pool_id FROM removed_pool_ids')
+    removed = {row[0] for row in cursor}
+    cursor.execute('SELECT pool_id, position_index, listing, reviewed_by FROM directory_pools')
+    existing = {key: (position, json.loads(data), reviewer) for key, position, data, reviewer in cursor}
     seen = set()
     inserts, updates = [], []
     for position, row in enumerate(rows):
@@ -48,42 +55,31 @@ def sync_directory(cursor, *, apply=False):
         if key in seen or not re.fullmatch(r'[a-zA-Z0-9_-]{1,100}', key):
             raise ValueError(f'Duplicate or invalid pool ID {key!r}')
         seen.add(key)
+        if key in removed:
+            continue
         if key not in existing:
             inserts.append((key, position, json.dumps(row)))
-        elif existing[key] != (position, row):
+        elif existing[key][2] is None and existing[key][:2] != (position, row):
             updates.append((position, json.dumps(row), key))
     if apply:
         for start in range(0, len(inserts), 250):
             cursor.executemany(
-                'INSERT INTO directory_pools (pool_id,position_index,listing) VALUES (%s,%s,%s)',
+                "INSERT INTO directory_pools (pool_id,position_index,listing,status) VALUES (%s,%s,%s,'approved')",
                 inserts[start:start + 250])
         if updates:
             cursor.executemany(
-                'UPDATE directory_pools SET position_index=%s, listing=%s WHERE pool_id=%s',
+                'UPDATE directory_pools SET position_index=%s, listing=%s WHERE pool_id=%s AND reviewed_by IS NULL',
                 updates)
+        if inserts or updates:
+            changed(cursor)
     return len(inserts), len(updates), len(existing.keys() - seen)
 
 
 def init_db():
     with closing(connect()) as db, closing(db.cursor()) as cursor:
-        cursor.execute("""CREATE TABLE IF NOT EXISTS pool_accounts (
-            id BIGINT PRIMARY KEY AUTO_INCREMENT,
-            email VARCHAR(254) NOT NULL UNIQUE,
-            password_hash VARCHAR(255) NOT NULL,
-            preferences JSON NOT NULL
-        ) ENGINE=InnoDB""")
-        cursor.execute("""CREATE TABLE IF NOT EXISTS pool_sessions (
-            digest BINARY(32) PRIMARY KEY,
-            account_id BIGINT NOT NULL,
-            expires DATETIME NOT NULL,
-            INDEX (expires),
-            FOREIGN KEY (account_id) REFERENCES pool_accounts(id) ON DELETE CASCADE
-        ) ENGINE=InnoDB""")
-
-
-        cursor.execute("""CREATE TABLE IF NOT EXISTS directory_pools (
-            pool_id VARCHAR(100) PRIMARY KEY, position_index INT NOT NULL, listing JSON NOT NULL
-        ) ENGINE=InnoDB""")
+        init_members(cursor)
+        init_admin(cursor)
+        init_listings(cursor)
         cursor.execute("""CREATE TABLE IF NOT EXISTS page_visits (
             id BIGINT AUTO_INCREMENT PRIMARY KEY, ip_address VARCHAR(45) NOT NULL,
             page VARCHAR(120) NOT NULL, visited_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -94,7 +90,6 @@ def init_db():
             message TEXT NOT NULL, category VARCHAR(32) NOT NULL,
             status VARCHAR(20) DEFAULT 'new', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB""")
-        init_recovery(cursor)
         cursor.execute("SHOW COLUMNS FROM contact_requests")
         columns = {row[0] for row in cursor.fetchall()}
         for field, size in [('name', 100), ('subject', 160), ('related', 500)]:
@@ -103,21 +98,28 @@ def init_db():
         cursor.execute('SELECT COUNT(*) FROM directory_pools')
         if not cursor.fetchone()[0] or os.getenv('POOL_SYNC_ON_START') == '1':
             sync_directory(cursor, apply=True)
-            db.commit()
+        db.commit()
+
+
+app.cli.command('init-db')(init_db)
 
 
 @app.get('/api/pools')
 def directory():
-    g.cursor.execute('SELECT listing FROM directory_pools ORDER BY position_index')
+    g.cursor.execute('SELECT revision FROM directory_version WHERE id=1')
+    tag = 'directory-' + str(g.cursor.fetchone()['revision'])
+    if request.if_none_match.contains(tag):
+        return '', 304
+    g.cursor.execute("SELECT listing FROM directory_pools WHERE status='approved' ORDER BY position_index,pool_id")
     return app.response_class('[' + ','.join(r['listing'] for r in g.cursor) + ']',
-                              mimetype='application/json')
+                              mimetype='application/json', headers={'ETag': f'"{tag}"'})
 
 
 @app.post('/api/visits')
 def visit():
     page = g.data.get('page')
     if not isinstance(page, str) or not re.fullmatch(
-            r'/(?:account|forgot-password|reset-password|contact|map|search|my-oasis|pool/[a-zA-Z0-9_-]{1,100}|404)?', page):
+            r'/(?:account|register|submit-pool|dashboard|contact|map|search|my-oasis|pool/[a-zA-Z0-9_-]{1,100}|404)?', page):
         return jsonify(error='Invalid page'), 400
     g.cursor.execute('INSERT INTO page_visits (ip_address,page) VALUES (%s,%s)',
                      (request.remote_addr, page))
@@ -162,22 +164,15 @@ def infer_category(message):
 
 @app.before_request
 def prepare():
-    if request.method in ('POST', 'PUT'):
+    g.db = connect()
+    g.cursor = g.db.cursor(dictionary=True)
+    denial = authorize()
+    if denial is not None:
+        return denial
+    if request.endpoint in ('visit', 'contact'):
         g.data = request.get_json(silent=True)
         if not isinstance(g.data, dict):
             return jsonify(error='Expected JSON.'), 400
-    g.db = connect()
-    g.cursor = g.db.cursor(dictionary=True)
-    if request.endpoint in ('profile', 'logout'):
-        token = request.headers.get('Authorization', '').removeprefix('Bearer ')
-        g.digest = hashlib.sha256(token.encode()).digest()
-        g.cursor.execute("""SELECT a.id, a.email, a.preferences FROM pool_accounts a
-            JOIN pool_sessions s ON a.id=s.account_id
-            WHERE s.digest=%s AND s.expires>UTC_TIMESTAMP()""", (g.digest,))
-        g.user = g.cursor.fetchone()
-        if not g.user:
-            return jsonify(error='Please log in again.'), 401
-        g.user['preferences'] = json.loads(g.user['preferences'])
 
 
 @app.teardown_request
@@ -189,68 +184,18 @@ def cleanup(_error):
 @app.after_request
 def no_cache(response):
     response.headers['Cache-Control'] = 'no-store'
+    if hasattr(g, 'nonce'):
+        response.headers['Content-Security-Policy'] = (
+            f"default-src 'none'; style-src 'nonce-{g.nonce}'; script-src 'nonce-{g.nonce}'; "
+            "connect-src 'self'; img-src https:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+        response.headers['Referrer-Policy'] = 'same-origin'
+        response.headers['X-Content-Type-Options'] = 'nosniff'
     return response
 
 
 @app.errorhandler(mysql.connector.Error)
 def unavailable(_error):
     return jsonify(error='Account database unavailable. Try again later.'), 503
-
-
-@app.post('/api/register')
-@app.post('/api/login')
-def authenticate():
-    email, password = g.data.get('email'), g.data.get('password')
-    if not isinstance(email, str) or not isinstance(password, str):
-        return jsonify(error='Enter your email and password.'), 400
-    email = email.strip().lower()
-    if len(email) > 254 or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
-        return jsonify(error='Enter a valid email address.'), 400
-    if not 12 <= len(password) <= 128:
-        return jsonify(error='Use 12 to 128 characters for your password.'), 400
-    if request.path == '/api/register':
-        prefs = dict(types=[], features=[], openNow=False)
-        try:
-            g.cursor.execute("""INSERT INTO pool_accounts (email,password_hash,preferences)
-                VALUES (%s,%s,%s)""", (email, generate_password_hash(password, method='scrypt'), json.dumps(prefs)))
-        except mysql.connector.IntegrityError:
-            return jsonify(error='Email already registered. Try logging in.'), 409
-        account_id = g.cursor.lastrowid
-    else:
-        g.cursor.execute('SELECT * FROM pool_accounts WHERE email=%s FOR UPDATE', (email,))
-        row = g.cursor.fetchone()
-        if not row or not check_password_hash(row['password_hash'], password):
-            return jsonify(error='Incorrect email or password.'), 401
-        account_id, prefs = row['id'], json.loads(row['preferences'])
-    token = secrets.token_urlsafe(32)
-    g.cursor.execute('DELETE FROM pool_sessions WHERE expires<=UTC_TIMESTAMP()')
-    g.cursor.execute("""INSERT INTO pool_sessions VALUES
-        (%s,%s,UTC_TIMESTAMP()+INTERVAL 1 DAY)""", (hashlib.sha256(token.encode()).digest(), account_id))
-    g.db.commit()
-    return jsonify(token=token, user=dict(id=account_id, email=email, preferences=prefs))
-
-
-@app.route('/api/profile', methods=['GET', 'PUT'])
-def profile():
-    if request.method == 'PUT':
-        if set(g.data) != {'types', 'features', 'openNow'} or type(g.data['openNow']) is not bool:
-            return jsonify(error='Invalid preferences.'), 400
-        for field, choices in [('types', TYPES), ('features', FEATURES)]:
-            values = g.data[field]
-            if not isinstance(values, list) or any(not isinstance(v, str) or v not in choices for v in values):
-                return jsonify(error='Invalid selection.'), 400
-        g.cursor.execute('UPDATE pool_accounts SET preferences=%s WHERE id=%s',
-                         (json.dumps(g.data), g.user['id']))
-        g.db.commit()
-        g.user['preferences'] = g.data
-    return jsonify(user=g.user)
-
-
-@app.delete('/api/logout')
-def logout():
-    g.cursor.execute('DELETE FROM pool_sessions WHERE digest=%s', (g.digest,))
-    g.db.commit()
-    return '', 204
 
 
 if __name__ == '__main__':

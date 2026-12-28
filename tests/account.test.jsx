@@ -1,73 +1,51 @@
-import { afterEach, expect, rs, test } from "@rstest/core";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
+import { afterEach, expect, rs, test } from '@rstest/core';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import App from '../src/App';
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
   rs.restoreAllMocks();
 });
 
-for (const action of ["login", "register"]) {
-  test(`My Oasis opens after successful ${action} and allows retry`, async () => {
-    rs.spyOn(window, "scrollTo").mockImplementation(() => {});
-    const credentials = {
-      email: "visitor@example.invalid",
-      password: "test password only",
-    };
-    const auth = rs
-      .fn()
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({}) })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          token: "example-session",
-          user: { id: 1, email: credentials.email, preferences: {} },
-        }),
-      });
-    rs.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
-      if (url === "/api/visits") return { status: 204 };
-      return auth(url, options);
-    });
-    render(
-      <MemoryRouter initialEntries={["/my-oasis"]}>
-        <App />
-      </MemoryRouter>,
+function openGuest(path) {
+  rs.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  rs.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+    url === '/api/member/profile'
+      ? { ok: true, json: async () => ({ user: null }) }
+      : { status: 204 },
+  );
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
+for (const path of ['/', '/search', '/my-oasis']) {
+  test(`guest access and login on ${path}`, async () => {
+    openGuest(path);
+    expect(screen.getByRole('link', { name: 'Login' })).toHaveAttribute(
+      'href',
+      '/account',
     );
-    expect(screen.getByText("Log in to access My Oasis.")).toBeVisible();
-    if (action === "register")
-      fireEvent.click(
-        screen.getByRole("button", { name: /New to PoolFinder/ }),
-      );
-    fireEvent.change(screen.getByLabelText("Email address"), {
-      target: { value: credentials.email },
-    });
-    fireEvent.change(screen.getByLabelText("Password"), {
-      target: { value: credentials.password },
-    });
-    const submit = screen.getByRole("button", {
-      name: action === "login" ? "Log in" : "Create account",
-    });
-    fireEvent.click(submit);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Account service unavailable",
-    );
-    expect(sessionStorage.getItem("poolfinder.session")).toBeNull();
-    fireEvent.click(submit);
     expect(
-      await screen.findByRole("heading", { name: "My Oasis" }),
+      document.querySelector('input[type=password],nav a[href^="/admin"]'),
+    ).toBeNull();
+    if (path === '/search')
+      expect(
+        screen.getByPlaceholderText('Filter by pool name...'),
+      ).toBeVisible();
+    if (path === '/my-oasis')
+      expect(screen.getByRole('heading', { name: /My Oasis/i })).toBeVisible();
+    fireEvent.click(screen.getByRole('link', { name: 'Login' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Log in' }),
     ).toBeVisible();
-    expect(auth).toHaveBeenCalledWith(
-      "/api/" + action,
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify(credentials),
-      }),
-    );
-    expect(sessionStorage.getItem("poolfinder.session")).toBe(
-      "example-session",
-    );
+    expect(screen.queryByText(/admin/i)).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: /Sign up/ }));
+    expect(
+      screen.getByRole('heading', { name: 'Create your account' }),
+    ).toBeVisible();
   });
 }

@@ -40,14 +40,15 @@ export default function Navbar() {
             <Map size={18} />
             Map View
           </NavLink>
+          <NavLink to="/submit-pool">List Your Pool</NavLink>
         </div>
         <div className="account-links">
           <NavLink className="oasis" aria-label="My Oasis" to="/my-oasis">
             <Heart size={18} />
             <span>My Oasis{count > 0 && ' ' + count}</span>
           </NavLink>
-          <NavLink className="login-link" to="/account">
-            {user ? 'Preferences' : 'Log in'}
+          <NavLink className="member-link" to="/account">
+            {user ? 'Account' : 'Login'}
           </NavLink>
         </div>
         <button

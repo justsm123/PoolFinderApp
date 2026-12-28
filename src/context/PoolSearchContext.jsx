@@ -1,15 +1,16 @@
+import { useAccount } from './Account';
 import { readList, writeStorage } from '../utils/storage';
 import postalCenters from '../data/postalCenters.json';
-import { useAccount } from './Account';
 import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { pools as directory, findPools } from '../data/pools';
+import { pools as directory, findPools, hasCoordinates } from '../data/pools';
 import { haversineDistance } from '../utils/distance';
 
 const PoolSearchContext = createContext(null);
@@ -42,6 +43,21 @@ function useStoredList(key, initialize) {
   return [items, update, failed];
 }
 
+function nearby(lat, lng, label) {
+  const matches = [];
+  for (const pool of directory) {
+    if (!hasCoordinates(pool)) {
+      if (label === 'My Location' || pool.zip?.slice(0, 5) === label)
+        matches.push(pool);
+      continue;
+    }
+    const distance = haversineDistance(lat, lng, pool.lat, pool.lng);
+    if (label !== 'My Location' && distance > 25) continue;
+    matches.push({ ...pool, distance: Number(distance.toFixed(1)) });
+  }
+  return matches;
+}
+
 const defaultFilters = {
   query: '',
   types: [],
@@ -55,23 +71,20 @@ const defaultFilters = {
 
 export const PoolSearchProvider = ({ children }) => {
   const { user } = useAccount();
-  const storageKey = useCallback(
-    (name) => (user ? name + '_' + user.id : name),
-    [user],
-  );
+  const suffix = user ? '_' + user.id : '';
   const [pools, setPools] = useState(directory);
   const [searchName, setSearchName] = useState('All pools');
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState(() => ({
     ...defaultFilters,
     ...user?.preferences,
-  });
+  }));
 
   const [favorites, setFavorites, favoritesFailed] = useStoredList(
-    storageKey('pool_favorites'),
+    'pool_favorites' + suffix,
     (items) => [...new Set(items.filter(isId).map(String))],
   );
   const [bookings, setBookings, bookingsFailed] = useStoredList(
-    storageKey('pool_bookings'),
+    'pool_bookings' + suffix,
     (items) => items.filter(isBooking),
   );
 
@@ -93,13 +106,7 @@ export const PoolSearchProvider = ({ children }) => {
   // Retain only rounded distances for this view. Never store or transmit the origin.
   const searchCoordinates = useCallback((lat, lng, label = 'My Location') => {
     setSearchName(label);
-    const matches = [];
-    for (const pool of directory) {
-      const distance = haversineDistance(lat, lng, pool.lat, pool.lng);
-      if (label !== 'My Location' && distance > 25) continue;
-      matches.push({ ...pool, distance: Number(distance.toFixed(1)) });
-    }
-    setPools(matches);
+    setPools(nearby(lat, lng, label));
     setFilters((prev) => ({ ...prev, sortBy: 'distance' }));
   }, []);
 
@@ -118,6 +125,30 @@ export const PoolSearchProvider = ({ children }) => {
     },
     [searchCoordinates],
   );
+
+  useEffect(() => {
+    function refresh() {
+      if (searchName === 'My Location') {
+        // Preserve only distances that still apply, without retaining the user's origin.
+        setPools((previous) => {
+          const old = new Map(previous.map((pool) => [pool.id, pool]));
+          return directory.map((pool) => {
+            const match = old.get(pool.id);
+            const unchanged =
+              match && match.lat === pool.lat && match.lng === pool.lng;
+            return { ...pool, distance: unchanged ? match.distance : null };
+          });
+        });
+      } else if (Object.hasOwn(postalCenters, searchName)) {
+        const [lat, lng] = postalCenters[searchName];
+        setPools(nearby(lat, lng, searchName));
+      } else {
+        setPools(findPools(searchName === 'All pools' ? '' : searchName));
+      }
+    }
+    window.addEventListener('directory-updated', refresh);
+    return () => window.removeEventListener('directory-updated', refresh);
+  }, [searchName]);
 
   const fetchPoolById = useCallback(
     (id) =>
@@ -202,8 +233,10 @@ export const PoolSearchProvider = ({ children }) => {
       case 'distance':
       default:
         // Distance sort makes sense only if we have search center, else keep original OSM order or rating
-        if (pools[0]?.distance != null) {
-          list.sort((a, b) => a.distance - b.distance);
+        if (pools.some((pool) => pool.distance != null)) {
+          list.sort(
+            (a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity),
+          );
         } else {
           list.sort((a, b) => b.rating - a.rating);
         }
@@ -228,8 +261,6 @@ export const PoolSearchProvider = ({ children }) => {
     });
   };
 
-  const applyPreferences = () =>
-    setFilters({ ...defaultFilters, ...user?.preferences });
   const resetFilters = () => setFilters(defaultFilters);
 
   const activeFilterCount = useMemo(() => {
@@ -262,7 +293,8 @@ export const PoolSearchProvider = ({ children }) => {
         updateFilter,
         toggleArrayFilter,
         resetFilters,
-        applyPreferences,
+        applyPreferences: () =>
+          setFilters({ ...defaultFilters, ...user?.preferences }),
         activeFilterCount,
         toggleFavorite,
         addBooking,

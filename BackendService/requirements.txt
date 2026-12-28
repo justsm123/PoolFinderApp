@@ -3,3 +3,6 @@ flask-cors
 gunicorn
 mysql-connector-python
 Werkzeug>=3.0
+
+argon2-cffi>=25.1,<26
+python-dotenv>=1.1,<2
