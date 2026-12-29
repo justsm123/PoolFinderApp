@@ -26,12 +26,25 @@ function open(path, user, data) {
   return api;
 }
 
-test('guest submission needs confirmation and sends only the proposed listing', async () => {
-  const api = open('/submit-pool', null, {
-    id: 'pool-reference',
-    status: 'pending',
-    tracked: false,
-  });
+test('guests must sign in before submitting', async () => {
+  open('/submit-pool', null);
+  await screen.findByText('Log in to submit a pool and track its review.');
+  expect(screen.queryByText('Submit for review')).toBeNull();
+  expect(
+    document.querySelector('a[href="/account?next=submit-pool"]'),
+  ).toBeTruthy();
+});
+
+test('member submission needs confirmation and sends only the proposed listing', async () => {
+  const api = open(
+    '/submit-pool',
+    { id: 1 },
+    {
+      id: 'pool-reference',
+      status: 'pending',
+      tracked: true,
+    },
+  );
   const submit = await screen.findByRole('button', {
     name: 'Submit for review',
   });

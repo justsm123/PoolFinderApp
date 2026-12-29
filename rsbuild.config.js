@@ -2,6 +2,8 @@
 import { defineConfig } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
 
+const api = `http://127.0.0.1:${process.env.POOL_DEV_API_PORT || '8190'}`;
+
 // Docs: https://rsbuild.rs/config/
 export default defineConfig({
   plugins: [pluginReact()],
@@ -9,8 +11,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 3190,
     proxy: {
-      '/api': 'http://127.0.0.1:8190',
-      '/admin': 'http://127.0.0.1:8190',
+      '/api': api,
+      '/admin': api,
     },
   },
   html: {

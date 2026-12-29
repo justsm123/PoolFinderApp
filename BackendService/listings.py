@@ -6,6 +6,7 @@ import secrets
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from schema_sql import run_sql
 from flask import Blueprint, g, jsonify, request
 
 listings = Blueprint('listings', __name__)
@@ -24,33 +25,18 @@ COLUMNS = ('pool_id,listing,status,rejection_reason,created_at,updated_at,review
 
 
 def init_listings(cursor):
-    for statement in Path(__file__).with_name('pools.sql').read_text().split(';'):
-        if statement.strip():
-            cursor.execute(statement)
+    run_sql(cursor, 'pools.sql')
     cursor.execute('SHOW COLUMNS FROM directory_pools')
     columns = {row[0]: row[4] for row in cursor.fetchall()}
     if 'status' not in columns:
         # The previous directory contained only published rows.
-        cursor.execute("""ALTER TABLE directory_pools
-            ADD status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'approved',
-            ADD rejection_reason VARCHAR(500) NULL,
-            ADD created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-            ADD updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-            ADD reviewed_by BIGINT UNSIGNED NULL,
-            ADD FOREIGN KEY (reviewed_by) REFERENCES admins(id),
-            ADD INDEX listing_status (status, position_index)""")
+        run_sql(cursor, 'migrations/pool_review.sql')
     if columns.get('status') != 'pending':
-        cursor.execute("ALTER TABLE directory_pools ALTER COLUMN status SET DEFAULT 'pending'")
+        run_sql(cursor, 'migrations/pool_pending_default.sql')
 
 
     if 'submitted_by' not in columns:
-        cursor.execute("""ALTER TABLE directory_pools
-            ADD submitted_by BIGINT NULL, ADD submitter_name VARCHAR(120) NULL,
-            ADD submitter_email VARCHAR(254) NULL, ADD submitter_phone VARCHAR(40) NULL,
-            ADD submitter_role VARCHAR(40) NULL, ADD submitted_at DATETIME(6) NULL,
-            ADD published_at DATETIME(6) NULL,
-            ADD FOREIGN KEY (submitted_by) REFERENCES pool_accounts(id) ON DELETE SET NULL,
-            ADD INDEX submission_history (submitted_by,submitted_at)""")
+        run_sql(cursor, 'migrations/pool_submission.sql')
 
 
 def contact_details(data, errors):

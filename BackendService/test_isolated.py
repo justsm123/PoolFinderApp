@@ -105,8 +105,10 @@ def check(connect):
             else:
                 raise AssertionError('Duplicate seed accepted')
         db.commit()
-        cursor.execute('SELECT p.password_hash,a.role FROM admins a JOIN pool_accounts p ON a.account_id=p.id')
-        stored, role = cursor.fetchone()
+        cursor.execute('SELECT p.password_hash,a.role,p.is_admin FROM admins a JOIN pool_accounts p ON a.account_id=p.id')
+        stored, role, flag = cursor.fetchone()
+        assert flag == 0
+        cursor.execute('UPDATE pool_accounts SET is_admin=1 WHERE email=%s', (email,))
         assert role == 'admin' and stored.startswith('$argon2id$') and admin.hasher.verify(stored, password)
         db.commit()
         origin = {'Origin': 'https://pool.test'}
@@ -120,10 +122,24 @@ def check(connect):
         credentials = dict(email="member@example.invalid", password=secrets.token_urlsafe(24))
         def member_post(path, **extra):
             return member.post('/api/member/'+path, headers=origin,json={**credentials,**extra})
+        assert member_post('register',is_admin=1).status_code == 400
         assert member_post('register',role='admin').status_code == 400
         assert member.post('/api/member/register',json=credentials).status_code == 403
         result = member_post('register')
         assert result.status_code == 200 and result.json['user']['email']==credentials['email']
+        member_id = result.json['user']['id']
+        cursor.execute('UPDATE pool_accounts SET is_admin=1 WHERE id=%s', (member_id,))
+        db.commit()
+        assert member_post('login').json['redirect'] == '/admin/dashboard'
+        assert member.get('/admin/dashboard').status_code == 200
+        cursor.execute('UPDATE pool_accounts SET is_admin=0 WHERE id=%s', (member_id,))
+        db.commit()
+        assert member.get('/api/admin/pools').status_code == 401
+        assert member_post('login').json['role'] == 'member'
+        # Restart with both account types populated. The following logins must
+        # still resolve the same credentials and the manually assigned roles.
+        accounts.init_db()
+        accounts.init_db()
         assert member_post('register').status_code == 409
         assert member.get('/admin/dashboard').location == '/account'
         assert member.get('/api/admin/pools').status_code == 401
@@ -225,28 +241,27 @@ def check(connect):
 
         assert guest.get(history).status_code==401
         assert submit_as(member,status='approved').status_code==400
-        assert submit_as(guest,submitted_by=1).status_code==400
+        assert submit_as(member,submitted_by=1).status_code==400
         for field, value in [('verified',False),('lat',30),('images',['bad']),
                              ('images',submission['images']+['https://example.org/extra']),
                              ('submitterEmail','bad'),('submitterPhone','-------'),
                              ('submitterRole','Unknown'),('pricing',''),('hours',' '),
                              ('bookingUrl','http://example.org'),('description',None)]:
-            invalid=submit_as(guest,**{field:value})
+            invalid=submit_as(member,**{field:value})
             assert invalid.status_code==422 and invalid.json['fields'], (field,invalid.data)
-        anonymous=submit_as(guest)
-        assert anonymous.status_code==201 and not anonymous.json['tracked']
+        assert submit_as(guest).status_code==401
         result=submit_as(member)
         assert result.status_code==201 and result.json['tracked']
         ref=result.json['id']
         review=root+'/'+ref
         pending=client.get(root+'?status=pending').json
-        assert pending['counts']['pending']==2
-        assert {r['id'] for r in pending['items']}=={ref,anonymous.json['id']}
+        assert pending['counts']['pending']==1
+        assert {r['id'] for r in pending['items']}=={ref}
         assert [r['id'] for r in member.get(history).json['items']]==[ref]
         assert member.patch(review+'/approve',headers=origin,json={}).status_code==401
         assert ref.encode() not in guest.get('/api/pools').data
         admin_view=client.get(review).json
-        assert admin_view['submitted_by'] and admin_view['submitted_at'] and not admin_view['reviewed_by']
+        assert admin_view['submitted_by']==member_id and admin_view['submitted_at'] and not admin_view['reviewed_by']
         assert admin_view['submitterName']==submission['submitterName'] and admin_view['lat'] is None
         admin_edit={**submission,'lat':33.7,'lng':-84.4,'name':'Cedar Wave Center'}
         write(review,'PUT',admin_edit)
@@ -266,8 +281,8 @@ def check(connect):
         assert other.post('/api/member/register',headers=origin,json=dict(email=submission['submitterEmail'],
                           password=secrets.token_urlsafe(24))).status_code==200
         assert other.get(history).json['items']==[]
-        assert submit_as(guest).status_code==201 and submit_as(guest).status_code==201
-        assert submit_as(guest).status_code==429
+        assert all(submit_as(other).status_code==201 for _ in range(3))
+        assert submit_as(other).status_code==429
         print('PASS guest and member intake, private queue, publishing, attribution, feedback, isolation, limits')
         assert client.post('/api/pools', headers=origin).status_code == 405
         assert client.post('/admin/logout', headers={'Origin': 'https://other.test'}).status_code == 403

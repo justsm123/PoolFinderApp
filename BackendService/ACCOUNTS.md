@@ -1,11 +1,14 @@
 # PoolFinder administration
 
-The public React application supports guest search, map access, contact and browser-local My Oasis lists. Flask renders the admin pages separately. Members can sign up and log in from the Login button beside My Oasis. Everyone uses the same sign-in form. Only the CLI provisions administrators.
+The public React application supports guest search, map access, contact and browser-local My Oasis lists. Flask renders the admin pages separately. Members can sign up and log in from the Login button beside My Oasis. Everyone uses the same sign-in form. Only a direct database update grants administrator access.
 
 ## Files
 
 | Path relative to the repository root | Responsibility |
 | --- | --- |
+| BackendService/members.sql | Member accounts, admin flag and member sessions |
+| BackendService/accounts.sql | Page visits and contact requests |
+| BackendService/migrations/ | Conditional schema upgrades for older databases |
 | BackendService/members.py | Optional member signup, authentication, session schema and preferences |
 | BackendService/admin.sql | MySQL schema for admins, opaque sessions and login limits |
 | BackendService/admin.py | Argon2id, server authorization, login, logout and dashboard |
@@ -13,7 +16,7 @@ The public React application supports guest search, map access, contact and brow
 | src/pages/Account.jsx | Shared sign-in form, signup and member preferences |
 | BackendService/templates/dashboard.html, dashboard.css, dashboard.js | Dashboard, listing dialogs and reports |
 | BackendService/pools.sql | Directory schema, deletion history and revision counter |
-| BackendService/submissions.py | Guest and member intake, rate limits and private history |
+| BackendService/submissions.py | Member intake, rate limits and private history |
 | src/pages/SubmitPool.jsx, MySubmissions.jsx, Submissions.css | Public form, confirmation and member status page |
 | BackendService/listings.py | Schema migration, moderation, search, validation and reports |
 | BackendService/accounts.py | Flask application, public API, request guard and schema initialization |
@@ -47,7 +50,7 @@ Edit the ignored BackendService/.env file before starting. Process environment v
 | POOL_TRUST_PROXY | Default 0. Set to 1 only behind one trusted proxy that overwrites X-Forwarded-For and blocks direct Flask access |
 | POOL_SYNC_ON_START | Default 0. Set to 1 only when the local snapshot should overwrite matching directory rows during initialization |
 
-Run the following with the virtual environment active. Stop any older PoolFinder API first.
+Run the following with the virtual environment active. Stop any older PoolFinder API first. Each time you run `npm run dev`, it starts its own API on port 8190 (or a free local port if occupied) using the configured MySQL database. If PoolFinder is already running on port 3190, the command prints its URL and exits. Press Ctrl+C in the original terminal before restarting. Keep the same database settings across restarts. If running the API separately, use `npx rsbuild dev` for the frontend alone.
 
 ```sh
 python -m flask --app BackendService/accounts.py init-db
@@ -55,20 +58,28 @@ python BackendService/create_admin.py
 npm run dev
 ```
 
-The first command initializes tables and seeds an empty directory. The second prompts for an email and a unique 15–128 character password twice, with hidden input. Duplicate emails are rejected. Run the CLI once per authorized administrator. No default credentials are supplied.
+For manual setup of an empty MySQL database, run `members.sql`, `admin.sql`, `pools.sql`, then `accounts.sql` from BackendService. For upgrades, use `init-db` so column checks select only the required migration scripts.
+
+The first command initializes tables and seeds an empty directory. The second prompts for an email and a unique 15–128 character password twice, with hidden input. Duplicate emails are rejected. Skip the CLI for an existing account. All accounts, including existing administrators on first migration, default to is_admin=0. Verify the intended account ID and email before running this statement in MySQL with the actual values.
+
+```sql
+UPDATE pool_accounts SET is_admin=1 WHERE id=123 AND email='admin@example.org';
+```
+
+Log in again to open the dashboard. No default credentials are supplied.
 
 Open http://127.0.0.1:3190/account in Chrome. Use the exact configured origin. Secure cookies are always enabled. For devices or browsers without loopback secure-cookie support, use HTTPS. Check that the dashboard survives refresh, then log out and revisit /admin/dashboard. The browser should return to login. Public search is available at the site root.
 
 ## Member accounts
 
-The public Login button opens /account. Sign up opens /register. Member POST /api/member/register and POST /api/member/login accept only email and password (12–128 characters). GET and PUT /api/member/profile retrieve and save preferences. DELETE /api/member/logout invalidates the member session. All credentials are stored in pool_accounts. The server checks admins.account_id and role after verifying the password. A successful sign-in invalidates previous sessions in this browser. The migration stops on duplicate legacy email addresses to avoid promoting a member by mistake.
+The public Login button opens /account. Sign up opens /register. Member POST /api/member/register and POST /api/member/login accept only email and password (12–128 characters). GET and PUT /api/member/profile retrieve and save preferences. DELETE /api/member/logout invalidates the member session. All credentials are stored in pool_accounts. The server checks pool_accounts.is_admin and honors disabled admin records after verifying the password. A successful sign-in invalidates previous sessions in this browser. The migration stops on duplicate legacy email addresses to avoid promoting a member by mistake.
 
 Member passwords use Argon2id. Existing scrypt credentials upgrade after successful sign-in. The member cookie expires after 24 hours. A member session cannot authorize dashboard or moderation actions. Favorites and bookings stay browser-local, separated by member ID. Guest lists are separate. Member password recovery remains disabled.
 
 ## Admin access policy
 
 - Sessions use a random 256-bit cookie with Secure, HttpOnly, SameSite=Strict, Path=/ and no Domain. MySQL stores its SHA-256 digest. Idle timeout is 30 minutes and absolute lifetime is eight hours. Logout deletes the session server-side.
-- Each protected request checks the current admins.role. Only admin is permitted. To revoke access, set the role to disabled and delete that administrator's admin_sessions rows in the same transaction. Provision a replacement with the CLI if needed.
+- Each protected request requires pool_accounts.is_admin=1 and an active admin record. To revoke access, set is_admin to 0 and delete that administrator's admin_sessions rows in the same transaction.
 - Login permits five attempts per normalized email and 30 attempts per connecting IP in a 15-minute window. Success clears the email counter. All workers share MySQL counters. State-changing requests require a matching Origin.
 - Protected HTML requests and the legacy /admin/login URL redirect to /account. JSON clients receive 401 or 403 and the login location. The guard covers /api/admin and its children and mutations under /api/pools except the dedicated public POST /api/pools/submit. GET /api/pools remains public. The JSON login endpoint accepts credentials without a session. Logout requires admin access.
 - Contact messages and page visits remain public submissions. Visits record the connecting IP and page path and expire on the next visit after 30 days. Restrict database access to this data.
@@ -83,15 +94,15 @@ Public GET requests see committed changes immediately. A same-browser dashboard 
 
 ## Submission and publication
 
-Guests and members can use **List Your Pool** at `/submit-pool`. Members can open **My Submissions** from their account, the confirmation page or `/dashboard`. Registration can store an optional full name. Members with no saved name enter it on the form. The form returns a reference ID. Only the member signed in at submission time can see that submission in their history. Guest references are receipts, not access tokens. Neither entering another user's email nor signing up later gives access to an existing submission.
+Signed-in members can use **List Your Pool** at `/submit-pool`. Members can open **My Submissions** from their account, the confirmation page or `/dashboard`. Registration can store an optional full name. Members with no saved name enter it on the form. The form returns a reference ID. Only the member signed in at submission time can see that submission in their history. Neither entering another user's email nor signing up later gives access to an existing submission.
 
-Open **Pending Review** on the management dashboard. Its count checks MySQL every ten seconds while visible and on focus. Polls do not extend idle sessions. Same-browser submissions also signal the queue immediately. Select a listing name to check the submitter, timestamp, photos, location, amenities, links and schedule. Save corrections as pending or choose **Approve & Publish**. **Request changes** requires reviewer feedback. Enter feedback suitable for the submitter because members can read it. The review actions do not email guests.
+Open **Pending Review** on the management dashboard. Its count checks MySQL every ten seconds while visible and on focus. Polls do not extend idle sessions. Same-browser submissions also signal the queue immediately. Select a listing name to check the submitter, timestamp, photos, location, amenities, links and schedule. Save corrections as pending or choose **Approve & Publish**. **Request changes** requires reviewer feedback. Enter feedback suitable for the submitter because members can read it. The review actions do not send email.
 
-The migration in `init-db` extends the existing directory table in place. Contact data, member ID and review metadata live outside the JSON sent to public search. The backend assigns a random ID, pending status, optional member ID and UTC submission timestamp. Publication records the reviewer and UTC publication time. Unpublishing removes the public listing and clears its publication time. Existing imported rows may have unknown submission and publication dates.
+The migration in `init-db` extends the existing directory table in place. Contact data, member ID and review metadata live outside the JSON sent to public search. The backend assigns a random ID, pending status, signed-in member ID and UTC submission timestamp. Publication records the reviewer and UTC publication time. Unpublishing removes the public listing and clears its publication time. Existing imported rows may have unknown submission and publication dates.
 
-### Public submission request
+### Member submission request
 
-POST JSON to `/api/pools/submit` with the configured Origin. The following example uses optional HTTPS photos. The API accepts up to five direct image links. Use only links suitable for public display. PoolFinder does not host images. Submitters can provide a website and booking link or leave either blank. Submit both coordinates as numbers or omit both. Listings without coordinates appear in text search and can match an exact US ZIP, but are omitted from the map. Supported addresses use US state/territory or Canadian province/territory codes.
+POST JSON to `/api/pools/submit` with the member session cookie and configured Origin. The following example uses optional HTTPS photos. The API accepts up to five direct image links. Use only links suitable for public display. PoolFinder does not host images. Submitters can provide a website and booking link or leave either blank. Submit both coordinates as numbers or omit both. Listings without coordinates appear in text search and can match an exact US ZIP, but are omitted from the map. Supported addresses use US state/territory or Canadian province/territory codes.
 
 ```json
 {
@@ -127,7 +138,7 @@ Send requests to the same origin using the session cookie. Include `Content-Type
 | POST /api/auth/login | email and password. Returns the role and destination, and sets the appropriate session cookie. Members go to / and authorized staff go to /admin/dashboard. |
 | POST /api/auth/logout | Invalidates the session and clears the cookie. |
 | GET /api/pools | Approved listings only. Excludes review notes, reviewer identity and internal timestamps. |
-| POST /api/pools/submit | Creates only pending rows. Returns 201 with the reference ID. |
+| POST /api/pools/submit | Requires a member session. Creates only pending rows. Returns 201 with the reference ID. |
 | GET /api/my-submissions | Signed-in member history, including feedback on rejected submissions. Guests receive 401. |
 | GET /api/admin/pools/counts | Live moderation counts. |
 | PATCH /api/admin/pools/:id/approve | Publishes immediately. |

@@ -7,6 +7,7 @@ import re
 from contextlib import closing
 
 import mysql.connector
+from schema_sql import run_sql
 from flask import Flask, g, jsonify, request
 from dotenv import load_dotenv
 
@@ -80,21 +81,12 @@ def init_db():
         init_members(cursor)
         init_admin(cursor)
         init_listings(cursor)
-        cursor.execute("""CREATE TABLE IF NOT EXISTS page_visits (
-            id BIGINT AUTO_INCREMENT PRIMARY KEY, ip_address VARCHAR(45) NOT NULL,
-            page VARCHAR(120) NOT NULL, visited_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            INDEX (visited_at)
-        ) ENGINE=InnoDB""")
-        cursor.execute("""CREATE TABLE IF NOT EXISTS contact_requests (
-            id BIGINT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(254) NOT NULL,
-            message TEXT NOT NULL, category VARCHAR(32) NOT NULL,
-            status VARCHAR(20) DEFAULT 'new', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB""")
+        run_sql(cursor, 'accounts.sql')
         cursor.execute("SHOW COLUMNS FROM contact_requests")
         columns = {row[0] for row in cursor.fetchall()}
-        for field, size in [('name', 100), ('subject', 160), ('related', 500)]:
+        for field in ('name', 'subject', 'related'):
             if field not in columns:
-                cursor.execute(f"ALTER TABLE contact_requests ADD COLUMN {field} VARCHAR({size})")
+                run_sql(cursor, f'migrations/contact_{field}.sql')
         cursor.execute('SELECT COUNT(*) FROM directory_pools')
         if not cursor.fetchone()[0] or os.getenv('POOL_SYNC_ON_START') == '1':
             sync_directory(cursor, apply=True)

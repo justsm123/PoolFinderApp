@@ -3,12 +3,12 @@ import hashlib
 import os
 import re
 import secrets
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from listings import TYPES, OPTIONS, ROLES
 from argon2 import PasswordHasher
 from argon2.low_level import Type
+from schema_sql import run_sql
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request
 
 admin = Blueprint('admin', __name__, url_prefix='/admin')
@@ -21,15 +21,10 @@ SAFE = {'GET', 'HEAD', 'OPTIONS'}
 
 
 def init_admin(cursor):
-    for statement in Path(__file__).with_name('admin.sql').read_text().split(';'):
-        if statement.strip():
-            cursor.execute(statement)
-
-
+    run_sql(cursor, 'admin.sql')
     cursor.execute('SHOW COLUMNS FROM admins')
     if 'account_id' not in {row[0] for row in cursor.fetchall()}:
-        cursor.execute("""ALTER TABLE admins ADD account_id BIGINT UNIQUE,
-            ADD FOREIGN KEY (account_id) REFERENCES pool_accounts(id)""")
+        run_sql(cursor, 'migrations/admin_account.sql')
     # Only migrate credentials into a new account. Never promote an existing member by email.
     cursor.execute('SELECT id,email,password_hash FROM admins WHERE account_id IS NULL FOR UPDATE')
     for admin_id, email, stored in cursor.fetchall():
@@ -81,7 +76,8 @@ def authorize():
         g.admin = None
         if re.fullmatch(r'[A-Za-z0-9_-]{43}', token):
             g.session_digest = digest(token)
-            g.cursor.execute("""SELECT a.id,a.email,a.role FROM admins a
+            g.cursor.execute("""SELECT a.id,p.email,a.role FROM admins a
+                JOIN pool_accounts p ON p.id=a.account_id AND p.is_admin=1
                 JOIN admin_sessions s ON s.admin_id=a.id
                 WHERE s.digest=%s AND s.expires>UTC_TIMESTAMP()
                 AND s.last_seen>UTC_TIMESTAMP()-INTERVAL 30 MINUTE""", (g.session_digest,))
@@ -115,12 +111,17 @@ def login():
 
 
 def start_admin_session(row):
+    # Sessions and review history reference admins.id, including for newly flagged members.
+    if row['admin_id'] is None:
+        g.cursor.execute("""INSERT INTO admins (account_id,email,password_hash,role)
+            SELECT id,email,'!','admin' FROM pool_accounts WHERE id=%s AND is_admin=1
+            ON DUPLICATE KEY UPDATE id=admins.id""", (row['id'],))
     token = secrets.token_urlsafe(32)
     g.cursor.execute("""INSERT INTO admin_sessions (digest,admin_id,expires,last_seen)
         SELECT %s,a.id,UTC_TIMESTAMP()+INTERVAL 8 HOUR,UTC_TIMESTAMP()
         FROM admins a JOIN pool_accounts p ON p.id=a.account_id
-        WHERE a.id=%s AND a.role='admin' AND CAST(p.password_hash AS BINARY)=%s""",
-        (digest(token), row['admin_id'], row['password_hash']))
+        WHERE p.id=%s AND p.is_admin=1 AND a.role='admin' AND CAST(p.password_hash AS BINARY)=%s""",
+        (digest(token), row['id'], row['password_hash']))
     if g.cursor.rowcount != 1:
         abort(403)
     g.db.commit()

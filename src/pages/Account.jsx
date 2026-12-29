@@ -20,7 +20,9 @@ const options = {
 };
 export default function Account() {
   const navigate = useNavigate();
-  const register = useLocation().pathname === '/register';
+  const { pathname, search } = useLocation();
+  const register = pathname === '/register';
+  const submitting = new URLSearchParams(search).get('next') === 'submit-pool';
   const { updateFilter, resetFilters } = usePoolSearchContext();
   const { user, request, offline, pending } = useAccount();
 
@@ -51,7 +53,7 @@ export default function Account() {
         );
         if (destination === '/admin/dashboard')
           window.location.replace(destination);
-        else navigate('/', { replace: true });
+        else navigate(submitting ? '/submit-pool' : '/', { replace: true });
         return;
       } else if (action === 'logout') await request('logout', 'DELETE');
       else {
@@ -217,7 +219,10 @@ export default function Account() {
               Log out
             </button>
           ) : (
-            <Link className="switch" to={register ? '/account' : '/register'}>
+            <Link
+              className="switch"
+              to={{ pathname: register ? '/account' : '/register', search }}
+            >
               {register
                 ? 'Already a member? Log in'
                 : 'New to PoolFinder? Sign up'}

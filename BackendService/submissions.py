@@ -25,6 +25,9 @@ def member_id():
 def submit():
     if not same_origin():
         return jsonify(error='Open the submission form on PoolFinder and try again.'), 403
+    account = member_id()
+    if not account:
+        return jsonify(error='Log in to submit a pool.'), 401
     data = body()
     errors = {}
     contact = contact_details(data, errors)
@@ -39,13 +42,10 @@ def submit():
     listing = build_pool(data, None, key, errors, submission=True)
     if errors:
         return validation(errors)
-    account = member_id()
-    if request.cookies.get(COOKIE) and not account:
-        return jsonify(error='Your session expired. Log in again or refresh to submit as a guest.'), 401
     g.cursor.execute('DELETE FROM admin_login_limits WHERE expires<=UTC_TIMESTAMP()')
     if not (allowed('submit-ip:' + str(request.remote_addr), 10)
             and allowed('submit-email:' + contact['submitterEmail'], 4)
-            and (not account or allowed('submit-user:' + str(account), 4))):
+            and allowed('submit-user:' + str(account), 4)):
         g.db.commit()
         return jsonify(error='Submission limit reached. Try again in 15 minutes.'), 429, {'Retry-After': '900'}
     g.cursor.execute("""INSERT INTO directory_pools
@@ -55,7 +55,7 @@ def submit():
         (key, json.dumps(listing), account, contact['submitterName'], contact['submitterEmail'],
          contact['submitterPhone'], contact['submitterRole']))
     g.db.commit()
-    return jsonify(id=key, status='pending', tracked=account is not None), 201
+    return jsonify(id=key, status='pending', tracked=True), 201
 
 
 @submissions.get('/api/my-submissions')

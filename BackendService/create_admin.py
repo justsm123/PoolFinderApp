@@ -40,7 +40,7 @@ def main():
         provision(email, password)
     except mysql.connector.IntegrityError:
         raise SystemExit('Account already exists. No changes made.') from None
-    print('Account created. Open /account.')
+    print('Account created. Set pool_accounts.is_admin=1 directly in MySQL before admin login.')
 
 
 if __name__ == '__main__':

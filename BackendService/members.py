@@ -4,6 +4,7 @@ import secrets
 
 import mysql.connector
 from argon2.exceptions import InvalidHashError, VerificationError
+from schema_sql import run_sql
 from flask import Blueprint, g, jsonify, request
 from werkzeug.security import check_password_hash
 
@@ -16,23 +17,13 @@ COOKIE = '__Host-poolfinder-member'
 
 
 def init_members(cursor):
-    cursor.execute("""CREATE TABLE IF NOT EXISTS pool_accounts (
-        id BIGINT PRIMARY KEY AUTO_INCREMENT,
-        email VARCHAR(254) NOT NULL UNIQUE,
-        password_hash VARCHAR(255) NOT NULL,
-        full_name VARCHAR(120) NULL,
-        preferences JSON NOT NULL
-    ) ENGINE=InnoDB""")
+    run_sql(cursor, 'members.sql')
     cursor.execute("SHOW COLUMNS FROM pool_accounts LIKE 'full_name'")
     if not cursor.fetchone():
-        cursor.execute('ALTER TABLE pool_accounts ADD full_name VARCHAR(120) NULL')
-    cursor.execute("""CREATE TABLE IF NOT EXISTS member_sessions (
-        digest BINARY(32) PRIMARY KEY,
-        account_id BIGINT NOT NULL,
-        expires DATETIME NOT NULL,
-        INDEX (expires),
-        FOREIGN KEY (account_id) REFERENCES pool_accounts(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB""")
+        run_sql(cursor, 'migrations/account_full_name.sql')
+    cursor.execute("SHOW COLUMNS FROM pool_accounts LIKE 'is_admin'")
+    if not cursor.fetchone():
+        run_sql(cursor, 'migrations/account_admin_flag.sql')
 
 
 @members.before_request
@@ -96,8 +87,9 @@ def authenticate():
         full_name = row['full_name'] or ''
         account_id, prefs = row['id'], json.loads(row['preferences'])
         if legacy:
+            row['password_hash'] = hasher.hash(password)
             g.cursor.execute('UPDATE pool_accounts SET password_hash=%s WHERE id=%s AND password_hash=%s',
-                             (hasher.hash(password), account_id, stored))
+                             (row['password_hash'], account_id, stored))
     token = secrets.token_urlsafe(32)
     g.cursor.execute('DELETE FROM admin_login_limits WHERE bucket=%s', (digest(bucket),))
     g.cursor.execute('DELETE FROM member_sessions WHERE expires<=UTC_TIMESTAMP() OR digest=%s',
@@ -106,7 +98,7 @@ def authenticate():
     g.cursor.execute("""DELETE FROM admin_sessions WHERE expires<=UTC_TIMESTAMP()
         OR last_seen<=UTC_TIMESTAMP()-INTERVAL 30 MINUTE OR digest=%s""",
         (digest(request.cookies.get(ADMIN_COOKIE, '')),))
-    if row and row['role'] == 'admin':
+    if row and row['is_admin'] == 1:
         response = start_admin_session(row)
         response.delete_cookie(COOKIE, secure=True, httponly=True, samesite='Strict', path='/')
         return response

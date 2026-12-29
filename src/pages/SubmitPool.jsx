@@ -171,6 +171,14 @@ export default function SubmitPool() {
         <div className="sub-wrap">
           {pending ? (
             <p role="status">Loading form…</p>
+          ) : !user ? (
+            <section className="receipt">
+              <h1>List your pool</h1>
+              <p>Log in to submit a pool and track its review.</p>
+              <Link className="btn btn-primary" to="/account?next=submit-pool">
+                Log in
+              </Link>
+            </section>
           ) : receipt ? (
             <section className="receipt">
               <CheckCircle2 size={42} aria-hidden="true" />
@@ -208,11 +216,7 @@ export default function SubmitPool() {
                     listing before publication.
                   </p>
                 </div>
-                {user ? (
-                  <Link to="/dashboard">My Submissions →</Link>
-                ) : (
-                  <Link to="/account">Log in to track submissions →</Link>
-                )}
+                <Link to="/dashboard">My Submissions →</Link>
               </div>
               <p>Fields marked * are required.</p>
               <form onSubmit={submit} noValidate>
