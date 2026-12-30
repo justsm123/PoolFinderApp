@@ -1,5 +1,32 @@
 # Pool Finder App issue log
 
+## December 29, 2026 review
+
+The submitted dashboard counted 10 open and 10 closed issues before this review. The table below distinguishes existing functionality from work completed this round. Feature IDs are tracked separately.
+
+| Issue | Status | Evidence or next step |
+| --- | --- | --- |
+| PF-003 | Available, opt-in | Startup can process the local snapshot with POOL_SYNC_ON_START=1. External data refresh remains manual. |
+| PF-006 | Implemented | The directory API reads approved MySQL rows. Supplemental public facts still load from local files. |
+| PF-013 | Implemented | The compact pool banner uses left-aligned text and wrapping actions. |
+| PF-014 | Implemented | Contact Us includes name, email, category, subject, related listing and message. |
+| PF-015 | Open | Email-based password recovery is unavailable. |
+| PF-016 | Verified | The new route test opens the selected pool in Map View and returns to its details. |
+| PF-017 | Open | Members can read rejection feedback but cannot yet edit and resubmit. |
+| PF-018 | Partially verified | Selection and navigation passed without requesting external tiles. Live tile and marker checks remain. |
+| PF-019 | Deferred | Page and IP tracking was removed for the low-cost version. The footer no longer claims visits are logged. |
+| PF-020 | Implemented | The exact student disclaimer links to the listing correction form across the site. |
+
+| Feature | Status | Scope |
+| --- | --- | --- |
+| F001 | Partial | Contact Us responds to the selected category and supports editable listing context. Further dynamic fields are undefined. |
+| F002 | Existing module | Admin review, publication and report management are available. |
+| F003 | Implemented | Report an issue sits beside Save to Oasis. It preselects the listing category and fills the subject and related pool from the directory. |
+
+Verification included 24 passing frontend tests, lint on the changed JavaScript files and a production build. Contact submission tests used a mock API.
+
+## Previous records (historical)
+
 **December 27, 2026 update** — [Member accounts and admin access](BackendService/ACCOUNTS.md) are separate. Guest browsing and My Oasis remain available. Member signup and login are optional. Password recovery remains retired.
 
 December 26, 2026 review of the six medium-priority issues in the open issues report. PF-001 and PF-004 were already resolved and are included in the totals.

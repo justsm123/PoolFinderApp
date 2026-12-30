@@ -7,6 +7,7 @@ import Contact from './pages/Contact';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import './App.css';
 import { PoolSearchProvider } from './context/PoolSearchContext';
+import Footer from './components/layout/Footer';
 import Home from './pages/Home';
 
 import MyOasis from './pages/MyOasis';
@@ -37,7 +38,7 @@ function Site() {
         <Route path="/register" element={<Account key="signup" />} />
         <Route path="/submit-pool" element={<SubmitPool />} />
         <Route path="/dashboard" element={<MySubmissions />} />
-        <Route path="/contact" element={<Contact />} />
+        <Route path="/contact" element={<Contact key={key} />} />
         <Route path="/" element={<Home />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/pool/:id" element={<PoolDetail />} />
@@ -52,6 +53,7 @@ function Site() {
         <Route path="/my-oasis" element={<MyOasis />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <Footer />
     </PoolSearchProvider>
   );
 }

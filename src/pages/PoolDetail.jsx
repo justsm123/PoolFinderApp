@@ -1,8 +1,8 @@
+import { Flag, Heart } from 'lucide-react';
 import VisitGuide from '../components/pool/VisitGuide';
 import { hasCoordinates } from '../data/pools';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import Footer from '../components/layout/Footer';
 import Navbar from '../components/layout/Navbar';
 import ActivitiesList from '../components/pool/ActivitiesList';
 import AmenitiesGrid from '../components/pool/AmenitiesGrid';
@@ -62,7 +62,6 @@ const PoolDetail = () => {
         >
           <LoadingSpinner />
         </div>
-        <Footer />
       </>
     );
   }
@@ -98,7 +97,6 @@ const PoolDetail = () => {
             Browse all pools
           </button>
         </div>
-        <Footer />
       </>
     );
   }
@@ -187,45 +185,31 @@ const PoolDetail = () => {
                   📍 {pool.address}
                 </p>
               </div>
-              <button
-                onClick={() => toggleFavorite(pool.id)}
-                aria-label={
-                  isFavorited ? 'Remove from favorites' : 'Save to favorites'
-                }
-                style={{
-                  background: isFavorited
-                    ? 'rgba(251, 146, 60, 0.25)'
-                    : 'rgba(255, 255, 255, 0.15)',
-                  backdropFilter: 'blur(8px)',
-                  WebkitBackdropFilter: 'blur(8px)',
-                  border: `1.5px solid ${isFavorited ? 'var(--accent-coral)' : 'rgba(255, 255, 255, 0.3)'}`,
-                  borderRadius: 'var(--radius-full)',
-                  padding: '8px 18px',
-                  color: '#fff',
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  cursor: 'pointer',
-                  transition: 'var(--transition)',
-                  marginBottom: 4,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  if (!isFavorited) e.currentTarget.style.borderColor = '#fff';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  if (!isFavorited)
-                    e.currentTarget.style.borderColor =
-                      'rgba(255, 255, 255, 0.3)';
-                }}
-              >
-                <span>
-                  {isFavorited ? '❤️ Saved to Oasis' : '🤍 Save to Oasis'}
-                </span>
-              </button>
+              <div className="pool-actions">
+                <button
+                  type="button"
+                  aria-pressed={isFavorited}
+                  aria-label={
+                    isFavorited ? 'Remove from favorites' : 'Save to favorites'
+                  }
+                  onClick={() => toggleFavorite(pool.id)}
+                >
+                  <Heart
+                    size={17}
+                    fill={isFavorited ? 'currentColor' : 'none'}
+                    aria-hidden="true"
+                  />
+                  {isFavorited ? 'Saved to Oasis' : 'Save to Oasis'}
+                </button>
+                <Link
+                  to={
+                    '/contact?category=listing&pool=' +
+                    encodeURIComponent(pool.id)
+                  }
+                >
+                  <Flag size={16} aria-hidden="true" /> Report an issue
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -357,7 +341,6 @@ const PoolDetail = () => {
             </div>
           )}
         </div>
-        <Footer />
       </div>
 
       <style>{`

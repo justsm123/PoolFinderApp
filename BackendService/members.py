@@ -11,9 +11,12 @@ from werkzeug.security import check_password_hash
 from admin import COOKIE as ADMIN_COOKIE, auth, start_admin_session
 from admin import DUMMY, allowed, digest, hasher, normalize_email, same_origin
 from listings import FEATURES, TYPES
+from recovery import forgot_password, reset_password
 
 members = Blueprint('members', __name__, url_prefix='/api/member')
 COOKIE = '__Host-poolfinder-member'
+members.post('/forgot-password')(forgot_password)
+members.post('/reset-password')(reset_password)
 
 
 def init_members(cursor):

@@ -1,8 +1,16 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { getPoolById } from '../data/pools';
 import Navbar from '../components/layout/Navbar';
 import './Account.css';
 
 export default function Contact() {
+  const [params] = useSearchParams();
+  const pool = getPoolById(params.get('pool'));
+  const [category, setCategory] = useState(
+    pool || params.get('category') === 'listing' ? 'listing' : 'general',
+  );
+  const correction = category === 'listing';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [ticket, setTicket] = useState(null);
@@ -54,7 +62,11 @@ export default function Contact() {
               </label>
               <label>
                 Inquiry category
-                <select name="category">
+                <select
+                  name="category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
                   <option value="general">General question</option>
                   <option value="listing">Pool listing or correction</option>
 
@@ -65,6 +77,9 @@ export default function Contact() {
                 Subject
                 <input
                   name="subject"
+                  defaultValue={
+                    pool ? ('Correction: ' + pool.name).slice(0, 160) : ''
+                  }
                   required
                   maxLength={160}
                   pattern=".*[^ ].*"
@@ -72,11 +87,25 @@ export default function Contact() {
               </label>
               <label>
                 Related pool or URL (optional)
-                <input name="related" maxLength={500} />
+                <input
+                  name="related"
+                  maxLength={500}
+                  defaultValue={pool ? pool.name + ' · /pool/' + pool.id : ''}
+                />
               </label>
               <label>
                 Message
-                <textarea name="message" rows={6} required maxLength={2000} />
+                <textarea
+                  name="message"
+                  rows={6}
+                  required
+                  maxLength={2000}
+                  placeholder={
+                    correction
+                      ? 'What should we change? Include the correct details and a source if you have one.'
+                      : undefined
+                  }
+                />
               </label>
               {error && <p role="alert">{error}</p>}
               <button className="btn btn-primary" disabled={busy}>

@@ -749,3 +749,32 @@ ul {
     font-size: 14px;
   }
 }
+
+.pool-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pool-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 600 .875rem var(--font-body);
+  color: white;
+  background: #ffffff16;
+  border: 1px solid #ffffff70;
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.pool-actions :is(a, button):hover,
+.pool-actions button[aria-pressed=true] {
+  background: #ffffff33;
+  border-color: white;
+}
+@media(max-width: 480px) {
+  .pool-actions { width: 100%; }
+  .pool-actions :is(a, button) { flex: 1 1 auto; padding-inline: 10px; }
+}

@@ -1,0 +1,21 @@
+.accuracy-note {
+  flex: 1 1 22rem;
+  max-width: 38rem;
+  margin-left: auto;
+  color: #305267;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  text-align: right;
+}
+.accuracy-note a {
+  color: #005975;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .accuracy-note {
+    max-width: none;
+    text-align: left;
+  }
+}

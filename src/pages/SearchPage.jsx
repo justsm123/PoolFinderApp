@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import Footer from '../components/layout/Footer';
 import Navbar from '../components/layout/Navbar';
 import SearchResults from '../components/search/SearchResults';
 import SearchSidebar from '../components/search/SearchSidebar';
@@ -343,7 +342,6 @@ const SearchPage = () => {
           </div>
         </div>
 
-        <Footer />
       </div>
 
       <style>{`

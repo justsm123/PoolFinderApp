@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Footer from '../components/layout/Footer';
 import Navbar from '../components/layout/Navbar';
 import EmptyState from '../components/shared/EmptyState';
 import PoolCard from '../components/shared/PoolCard';
@@ -463,7 +462,6 @@ const MyOasis = () => {
           </div>
         </div>
       </div>
-      <Footer />
     </>
   );
 };

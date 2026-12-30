@@ -14,3 +14,11 @@ CREATE TABLE IF NOT EXISTS member_sessions (
     INDEX (expires),
     FOREIGN KEY (account_id) REFERENCES pool_accounts(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS password_resets (
+    digest BINARY(32) PRIMARY KEY,
+    account_id BIGINT NOT NULL,
+    expires DATETIME NOT NULL,
+    INDEX (expires),
+    FOREIGN KEY (account_id) REFERENCES pool_accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

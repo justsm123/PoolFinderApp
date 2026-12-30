@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import Footer from '../components/layout/Footer';
 import Navbar from '../components/layout/Navbar';
 
 const NotFound = () => (
@@ -82,7 +81,6 @@ const NotFound = () => (
         </Link>
       </div>
     </div>
-    <Footer />
   </>
 );
 

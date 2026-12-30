@@ -1,3 +1,4 @@
+import '../../../public/accuracy.css';
 import { Brand } from './Navbar';
 import { Link } from 'react-router-dom';
 
@@ -207,9 +208,12 @@ const Footer = () => (
         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
           © 2026 PoolFinder · <a href="/photo-credits.html">Photo credits</a>
         </p>
-        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          Searches stay in this tab. We log IP addresses and pages visited for
-          30 days.
+        <p className="accuracy-note">
+          Proudly built as a student-led initiative. While we strive for
+          accuracy, some information may be incomplete or outdated. Found an
+          error? Use our{' '}
+          <Link to="/contact?category=listing">correction tools</Link> to help
+          us improve.
         </p>
       </div>
     </div>

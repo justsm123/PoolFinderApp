@@ -9,7 +9,6 @@ import water from '../swim.jpg';
 import FeaturedPools from '../components/home/FeaturedPools';
 import FilterBar from '../components/home/FilterBar';
 import HeroSearch from '../components/home/HeroSearch';
-import Footer from '../components/layout/Footer';
 import Navbar from '../components/layout/Navbar';
 import './Home.css';
 
@@ -81,7 +80,6 @@ export default function Home() {
         <FilterBar />
         <FeaturedPools />
       </main>
-      <Footer />
     </>
   );
 }

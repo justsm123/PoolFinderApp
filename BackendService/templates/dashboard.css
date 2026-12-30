@@ -496,3 +496,16 @@ input[type='checkbox'] {
     min-width: 240px;
   }
 }
+
+footer.wrap { padding: 24px 0; border-top: 1px solid var(--line); }
+.accuracy-note {
+  margin-left: auto;
+  max-width: 38rem;
+  color: #305267;
+  font-size: .9rem;
+  text-align: right;
+}
+.accuracy-note a { color: #005975; text-decoration: underline; }
+@media (max-width: 700px) {
+  .accuracy-note { text-align: left; }
+}
