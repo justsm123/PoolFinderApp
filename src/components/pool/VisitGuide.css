@@ -1,0 +1,222 @@
+.visit-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr);
+  align-items: start;
+  gap: clamp(20px, 3vw, 44px);
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: #15394c;
+}
+.visit-guide svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  stroke-width: 1.8;
+}
+.visit-guide h2,
+.visit-guide h3,
+.visit-call,
+.visit-action,
+.visit-site,
+.visit-place,
+.visit-about li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.visit-guide h2 {
+  font-size: 1.38rem;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+.visit-guide h3 {
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+.visit-guide h2 svg,
+.visit-guide h3 svg,
+.visit-place svg {
+  color: #098386;
+}
+.visit-photo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #d2eeee;
+  aspect-ratio: 1.85;
+  margin: 0;
+}
+.visit-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.visit-photo figcaption,
+.visit-controls {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  border-radius: 32px;
+  background: #082f43d9;
+  color: white;
+  font-size: 0.78rem;
+  padding: 6px 12px;
+}
+.visit-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+}
+.visit-controls button {
+  background: none;
+  border: none;
+  display: grid;
+  place-items: center;
+  color: white;
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.visit-controls button:hover {
+  background: #ffffff30;
+}
+.visit-about {
+  padding: 26px 4px 0;
+}
+.visit-about p,
+.visit-fee strong {
+  white-space: pre-line;
+}
+.visit-about p {
+  margin-top: 14px;
+  line-height: 1.75;
+  color: #385769;
+}
+.visit-about ul,
+.visit-hours ul {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+}
+.visit-about ul {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.visit-about li,
+.visit-access {
+  font-size: 0.875rem;
+  color: #125e61;
+  background: #e7f7f5;
+  padding: 7px 14px;
+  border-radius: 22px;
+  gap: 6px;
+  font-weight: 600;
+}
+.visit-about li svg {
+  width: 15px;
+}
+.visit-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  background: linear-gradient(#effaf9, #fff 210px);
+  padding: clamp(20px, 2.4vw, 32px);
+  border: 1px solid #d2e8e9;
+  border-radius: 24px;
+  box-shadow: 0 12px 36px #174b6010;
+}
+.visit-access {
+  justify-self: start;
+}
+.visit-fee,
+.visit-hours li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.visit-fee strong {
+  color: #006965;
+  font-size: 1.05rem;
+}
+.visit-hours,
+.visit-place {
+  border-top: 1px solid #dcebec;
+  padding-top: 18px;
+}
+.visit-hours li {
+  font-size: 0.9rem;
+  padding: 4px 0;
+}
+.visit-hours li span {
+  text-transform: capitalize;
+}
+.visit-hours li strong {
+  font-weight: 600;
+}
+.visit-hours summary {
+  cursor: pointer;
+  margin-top: 8px;
+}
+.visit-place {
+  align-items: flex-start;
+}
+.visit-place svg {
+  margin-top: 3px;
+}
+.visit-place a {
+  display: block;
+  width: fit-content;
+}
+.visit-plan a,
+.visit-hours summary {
+  color: #006968;
+  font-weight: 600;
+  font-size: 0.91rem;
+}
+.visit-plan a:hover,
+.visit-hours summary:hover {
+  text-decoration: underline;
+}
+.visit-plan .visit-action,
+.visit-site {
+  justify-content: center;
+}
+.visit-plan .visit-action {
+  padding: 13px 12px;
+  border-radius: 28px;
+  background: linear-gradient(110deg, #007975, #006385);
+  color: white;
+  text-align: center;
+  min-height: 48px;
+}
+.visit-plan .secondary {
+  background: #e7f5f6;
+  color: #095a66;
+}
+.visit-guide .visit-note,
+.visit-plan small {
+  color: #526e7b;
+  font-size: 0.86rem;
+}
+.visit-plan small,
+.visit-plan small a {
+  font-size: 0.76rem;
+  text-align: center;
+}
+@media (max-width: 780px) {
+  .visit-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .visit-photo {
+    aspect-ratio: 1.45;
+    border-radius: 18px;
+  }
+  .visit-about {
+    padding-top: 18px;
+  }
+}

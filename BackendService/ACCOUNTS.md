@@ -7,7 +7,7 @@ The public React application supports guest search, map access, contact and brow
 | Path relative to the repository root | Responsibility |
 | --- | --- |
 | BackendService/members.sql | Member accounts, admin flag and member sessions |
-| BackendService/accounts.sql | Page visits and contact requests |
+| BackendService/accounts.sql | Contact requests |
 | BackendService/migrations/ | Conditional schema upgrades for older databases |
 | BackendService/members.py | Optional member signup, authentication, session schema and preferences |
 | BackendService/admin.sql | MySQL schema for admins, opaque sessions and login limits |
@@ -82,7 +82,7 @@ Member passwords use Argon2id. Existing scrypt credentials upgrade after success
 - Each protected request requires pool_accounts.is_admin=1 and an active admin record. To revoke access, set is_admin to 0 and delete that administrator's admin_sessions rows in the same transaction.
 - Login permits five attempts per normalized email and 30 attempts per connecting IP in a 15-minute window. Success clears the email counter. All workers share MySQL counters. State-changing requests require a matching Origin.
 - Protected HTML requests and the legacy /admin/login URL redirect to /account. JSON clients receive 401 or 403 and the login location. The guard covers /api/admin and its children and mutations under /api/pools except the dedicated public POST /api/pools/submit. GET /api/pools remains public. The JSON login endpoint accepts credentials without a session. Logout requires admin access.
-- Contact messages and page visits remain public submissions. Visits record the connecting IP and page path and expire on the next visit after 30 days. Restrict database access to this data.
+- Contact messages remain public submissions. Page visit logging is disabled. Restrict database access to this data.
 
 ## Managing the directory
 
@@ -90,13 +90,13 @@ Open `/admin/dashboard` after logging in. The totals cover all statuses, indepen
 
 For an existing database, back it up before deployment, stop old workers, then run the same `init-db` command above once before starting new workers. It upgrades `directory_pools` in place. Existing published rows remain approved. Their creation time is the migration time, and their reviewer is null until an admin acts. The default for new rows is pending. The trusted source snapshot initializes an empty directory with approved rows. Snapshot refresh skips admin-managed rows. Deletion removes the listing and keeps only its ID in `removed_pool_ids` so a later import cannot recreate it.
 
-Public GET requests see committed changes immediately. A same-browser dashboard save signals open public tabs to revalidate. Other tabs check on focus and every 30 seconds while visible. Unchanged requests use an ETag. A refreshed location search cannot recompute distances for new or moved pools until the visitor requests location again. The app does not retain the device coordinates.
+Public GET requests see committed changes immediately. A same-browser dashboard save signals open public tabs to revalidate. Other tabs check on focus. Unchanged requests use an ETag. Each API worker caches only the most recent approved directory in plain and gzip formats. Use the dashboard or sync tool for changes. If editing public listings directly in SQL, increment directory_version.revision for id=1 in the same transaction. A refreshed location search cannot recompute distances for new or moved pools until the visitor requests location again. The app does not retain the device coordinates.
 
 ## Submission and publication
 
 Signed-in members can use **List Your Pool** at `/submit-pool`. Members can open **My Submissions** from their account, the confirmation page or `/dashboard`. Registration can store an optional full name. Members with no saved name enter it on the form. The form returns a reference ID. Only the member signed in at submission time can see that submission in their history. Neither entering another user's email nor signing up later gives access to an existing submission.
 
-Open **Pending Review** on the management dashboard. Its count checks MySQL every ten seconds while visible and on focus. Polls do not extend idle sessions. Same-browser submissions also signal the queue immediately. Select a listing name to check the submitter, timestamp, photos, location, amenities, links and schedule. Save corrections as pending or choose **Approve & Publish**. **Request changes** requires reviewer feedback. Enter feedback suitable for the submitter because members can read it. The review actions do not send email.
+Open **Pending Review** on the management dashboard. Its count refreshes on focus. Count requests do not extend idle sessions. Same-browser submissions also signal the queue immediately. Select a listing name to check the submitter, timestamp, photos, location, amenities, links and schedule. Save corrections as pending or choose **Approve & Publish**. **Request changes** requires reviewer feedback. Enter feedback suitable for the submitter because members can read it. The review actions do not send email.
 
 The migration in `init-db` extends the existing directory table in place. Contact data, member ID and review metadata live outside the JSON sent to public search. The backend assigns a random ID, pending status, signed-in member ID and UTC submission timestamp. Publication records the reviewer and UTC publication time. Unpublishing removes the public listing and clears its publication time. Existing imported rows may have unknown submission and publication dates.
 
@@ -201,7 +201,7 @@ location / {
 }
 ```
 
-Keep the backend and MySQL private. Grant the runtime identity SELECT/INSERT/UPDATE on pool_accounts, SELECT/INSERT/DELETE on member_sessions, SELECT on admins, SELECT/INSERT/UPDATE/DELETE on admin_sessions and admin_login_limits, SELECT/INSERT/UPDATE/DELETE on directory_pools, SELECT/UPDATE on directory_version, INSERT on removed_pool_ids, SELECT/INSERT/UPDATE on contact_requests, and SELECT/INSERT/DELETE on page_visits. Restrict CLI and migration credentials to operators. Remove stale cached frontend builds and retire the previous API during rollout.
+Keep the backend and MySQL private. Grant the runtime identity SELECT/INSERT/UPDATE on pool_accounts, SELECT/INSERT/DELETE on member_sessions, SELECT on admins, SELECT/INSERT/UPDATE/DELETE on admin_sessions and admin_login_limits, SELECT/INSERT/UPDATE/DELETE on directory_pools, SELECT/UPDATE on directory_version, INSERT on removed_pool_ids, SELECT/INSERT/UPDATE on contact_requests. Restrict CLI and migration credentials to operators. Remove stale cached frontend builds and retire the previous API during rollout.
 
 ## Testing
 

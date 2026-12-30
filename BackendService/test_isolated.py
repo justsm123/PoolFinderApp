@@ -1,6 +1,8 @@
 """Integration checks on a private socket-only MySQL instance, never db_config."""
 from contextlib import closing
 import os
+import gzip
+import json
 import secrets
 from unittest.mock import patch
 
@@ -58,6 +60,13 @@ def check(connect):
 
     pools = client.get('/api/pools').json
     assert len(pools) > 1000
+    packed = client.get('/api/pools', headers={'Accept-Encoding': 'gzip'})
+    assert packed.headers['Content-Encoding'] == 'gzip'
+    assert json.loads(gzip.decompress(packed.data)) == pools
+    assert packed.cache_control.public and packed.cache_control.no_cache
+    assert client.get('/api/member/profile').cache_control.no_store
+    assert client.post('/api/visits', json={'page': '/'}).status_code == 404
+    print('Directory bytes, original and gzip:', len(gzip.decompress(packed.data)), len(packed.data))
     with closing(connect()) as db, closing(db.cursor()) as cursor:
         cursor.execute("UPDATE directory_pools SET position_index=-1 WHERE position_index=0")
         cursor.execute("INSERT INTO directory_pools(pool_id,position_index,listing,status) VALUES ('db-only',99999,%s,'approved')", ('{"id":"db-only"}',))

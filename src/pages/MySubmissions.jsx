@@ -32,13 +32,9 @@ export default function MySubmissions() {
       }
     }
     load();
-    const interval = setInterval(() => {
-      if (!document.hidden) load();
-    }, 15000);
     window.addEventListener('focus', load);
     return () => {
       controller.abort();
-      clearInterval(interval);
       window.removeEventListener('focus', load);
     };
   }, [user]);

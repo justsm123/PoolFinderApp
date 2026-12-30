@@ -1,3 +1,4 @@
+import VisitGuide from '../components/pool/VisitGuide';
 import { hasCoordinates } from '../data/pools';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -6,7 +7,6 @@ import Navbar from '../components/layout/Navbar';
 import ActivitiesList from '../components/pool/ActivitiesList';
 import AmenitiesGrid from '../components/pool/AmenitiesGrid';
 import BookingCard from '../components/pool/BookingCard';
-import CrowdMeter from '../components/pool/CrowdMeter';
 import HoursTable from '../components/pool/HoursTable';
 import PoolGallery from '../components/pool/PoolGallery';
 import PoolInfoCard from '../components/pool/PoolInfoCard';
@@ -232,211 +232,103 @@ const PoolDetail = () => {
 
         {/* Main content */}
         <div className="container" style={{ padding: '32px 24px 80px' }}>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns:
-                'repeat(auto-fit,minmax(min(100%,360px),1fr))',
-              gap: 28,
-              alignItems: 'start',
-            }}
-          >
-            {/* Left column */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-              {pool.example && !pool.managedDemo ? (
-                <>
-                  <strong>
-                    Demo listing · Prices, reviews, availability and bookings
-                    are simulated.
-                  </strong>
-                  <PoolGallery pool={pool} />
-                  <AmenitiesGrid amenities={pool.amenities} />
-                  <ActivitiesList activities={pool.activities} />
-                  <ReviewSection
-                    reviews={pool.reviews}
-                    rating={pool.rating}
-                    reviewCount={pool.reviewCount}
-                  />
-                </>
-              ) : (
-                <article className="glass-card" style={{ padding: 28 }}>
-                  {pool.managedDemo && (
-                    <strong>Demo listing · Details are simulated.</strong>
-                  )}
-                  <h2>{pool.features[0] ?? 'Facility'} details</h2>
-                  {(pool.images ?? (pool.imageUrl ? [pool.imageUrl] : [])).map(
-                    (url, index) => (
-                      <img
-                        key={index}
-                        src={url}
-                        alt={pool.name}
-                        referrerPolicy="no-referrer"
-                        loading="lazy"
-                        style={{
-                          width: '100%',
-                          maxHeight: 360,
-                          objectFit: 'cover',
-                          borderRadius: 12,
-                        }}
-                      />
-                    ),
-                  )}
-                  <p
-                    style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}
-                  >
-                    {pool.description}
-                  </p>
-                  {pool.hours && (
-                    <>
-                      <h3>Hours</h3>
-                      <p
-                        style={{
-                          whiteSpace: 'pre-line',
-                          overflowWrap: 'anywhere',
-                        }}
-                      >
-                        {pool.hours}
-                      </p>
-                    </>
-                  )}
-                  {pool.pricing && (
-                    <p>
-                      <strong>Entry fee</strong> {pool.pricing}
-                    </p>
-                  )}
-                  {pool.source === 'PoolFinder' && (
-                    <p>
-                      {[
-                        ...new Set([
-                          ...pool.features,
-                          ...pool.amenities,
-                          ...pool.activities,
-                        ]),
-                      ].join(' · ')}
-                    </p>
-                  )}
-                  {pool.phone && (
-                    <p>
-                      <a href={'tel:' + pool.phone}>{pool.phone}</a>
-                    </p>
-                  )}
-                  {pool.bookingUrl && (
-                    <p>
-                      <a
-                        href={pool.bookingUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Book a visit ↗
-                      </a>
-                    </p>
-                  )}
-                  {pool.website && (
-                    <a href={pool.website} target="_blank" rel="noreferrer">
-                      {pool.source === 'PoolFinder'
-                        ? 'Visit facility website'
-                        : 'Visit ' + pool.source}{' '}
-                      ↗
-                    </a>
-                  )}
-                </article>
-              )}
-            </div>
-
-            {/* Right sidebar */}
+          {pool.example && !pool.managedDemo ? (
             <div
               style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 20,
-                position: 'sticky',
-                top: 'calc(var(--navbar-height) + 16px)',
+                display: 'grid',
+                gridTemplateColumns:
+                  'repeat(auto-fit,minmax(min(100%,360px),1fr))',
+                gap: 28,
+                alignItems: 'start',
               }}
             >
-              {pool.example && !pool.managedDemo ? (
-                <>
-                  <PoolInfoCard pool={pool} />
-                  <CrowdMeter key={pool.id} poolId={pool.id} />
-                  <BookingCard pool={pool} />
-                  <HoursTable hours={pool.hours} />
-                  <PricingCard
-                    pricing={pool.pricing}
-                    priceType={pool.priceType}
-                  />
-                </>
-              ) : (
-                <>
-                  <a
-                    className="btn btn-primary"
-                    target="_blank"
-                    rel="noreferrer"
-                    href={
-                      'https://www.google.com/maps/dir/?api=1&destination=' +
-                      encodeURIComponent(
-                        hasCoordinates(pool)
-                          ? pool.lat + ',' + pool.lng
-                          : pool.address,
-                      )
-                    }
-                  >
-                    Directions in Google Maps ↗
-                  </a>
-                  <p>
-                    Opens Google with the pool destination. Google can use your
-                    location according to your permissions. Confirm the entrance
-                    before visiting.
-                  </p>
-                </>
-              )}
-              {hasCoordinates(pool) && (
-                <div
-                  style={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '16px 20px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                  }}
-                >
-                  <div style={{ textAlign: 'left' }}>
-                    <p
-                      style={{
-                        fontWeight: 700,
-                        color: 'var(--text-primary)',
-                        fontSize: '0.85rem',
-                        marginBottom: 2,
-                      }}
-                    >
-                      Pool location
-                    </p>
-                    <p
-                      style={{
-                        fontSize: '0.72rem',
-                        color: 'var(--text-muted)',
-                      }}
-                    >
-                      View nearby facilities
-                    </p>
-                  </div>
-                  <Link
-                    to={`/map?pool=${encodeURIComponent(pool.id)}`}
-                    className="btn btn-outline btn-sm"
+              {/* Left column */}
+              <div
+                style={{ display: 'flex', flexDirection: 'column', gap: 24 }}
+              >
+                <strong>
+                  Demo listing · Prices, reviews, availability and bookings are
+                  simulated.
+                </strong>
+                <PoolGallery pool={pool} />
+                <AmenitiesGrid amenities={pool.amenities} />
+                <ActivitiesList activities={pool.activities} />
+                <ReviewSection
+                  reviews={pool.reviews}
+                  rating={pool.rating}
+                  reviewCount={pool.reviewCount}
+                />
+              </div>
+
+              {/* Right sidebar */}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 20,
+                  position: 'sticky',
+                  top: 'calc(var(--navbar-height) + 16px)',
+                }}
+              >
+                <PoolInfoCard pool={pool} />
+                <BookingCard pool={pool} />
+                <HoursTable hours={pool.hours} />
+                <PricingCard
+                  pricing={pool.pricing}
+                  priceType={pool.priceType}
+                />
+
+                {hasCoordinates(pool) && (
+                  <div
                     style={{
-                      display: 'inline-flex',
-                      padding: '6px 14px',
-                      fontSize: '0.75rem',
+                      background: 'var(--bg-card)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--radius-lg)',
+                      padding: '16px 20px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
                     }}
                   >
-                    See on Map
-                  </Link>
-                </div>
-              )}
+                    <div style={{ textAlign: 'left' }}>
+                      <p
+                        style={{
+                          fontWeight: 700,
+                          color: 'var(--text-primary)',
+                          fontSize: '0.85rem',
+                          marginBottom: 2,
+                        }}
+                      >
+                        Pool location
+                      </p>
+                      <p
+                        style={{
+                          fontSize: '0.72rem',
+                          color: 'var(--text-muted)',
+                        }}
+                      >
+                        View nearby facilities
+                      </p>
+                    </div>
+                    <Link
+                      to={`/map?pool=${encodeURIComponent(pool.id)}`}
+                      className="btn btn-outline btn-sm"
+                      style={{
+                        display: 'inline-flex',
+                        padding: '6px 14px',
+                        fontSize: '0.75rem',
+                      }}
+                    >
+                      See on Map
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-
+          ) : (
+            <VisitGuide key={pool.id} pool={pool} />
+          )}
           {/* Related pools */}
           {related.length > 0 && (
             <div style={{ marginTop: 56 }}>

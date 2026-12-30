@@ -46,9 +46,6 @@ async function start() {
     changes.onmessage = refresh;
   }
   window.addEventListener('focus', refresh);
-  window.setInterval(() => {
-    if (!document.hidden) refresh();
-  }, 30000);
   root.render(
     <React.StrictMode>
       <BrowserRouter>

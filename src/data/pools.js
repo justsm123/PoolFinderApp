@@ -1,3 +1,4 @@
+import { visitFacts } from './visitFacts';
 import states from './states.json';
 export const POOL_TYPES = [
   'Public',
@@ -59,7 +60,7 @@ export const getFeaturedPools = () =>
 export let pools = [];
 export let regionCounts = [];
 export function setDirectory(rows) {
-  pools = rows;
+  pools = rows.map(visitFacts);
   regionCounts = Object.entries(states)
     .map(([code, name]) => ({
       code,

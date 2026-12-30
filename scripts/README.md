@@ -19,3 +19,11 @@ npm run test
 ```
 
 The importer uses HTTP ranges and verifies ZIP checksums for each layer. Review the resulting data changes before publishing.
+
+## Pool visit details
+
+Run `python3 scripts/pool_facts.py /tmp/pool-facts-2026-12-29` with a new cache directory for each refresh. Reuse that directory to resume after an interruption with the same usPools.json. Wait before resuming if Overpass rate limits requests. Review the changes and update the displayed snapshot date in VisitGuide.jsx before release.
+
+- [Facility facts](../public/osmFacts.json) © OpenStreetMap contributors, available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The script uses Overpass to match ID, location and name, select facility tags and convert them to display fields. Access and opening times are community reports, not live operating status.
+- [NYC Parks pool types](../src/data/nycTypes.json) use the [NYC Open Data pool inventory](https://data.cityofnewyork.us/resource/y5rm-wagw.json). Check the [NYC Parks pool guide](https://nycgovparks.org/highlights/places-to-go/pools) and [Atlanta Aquatics](https://www.atlantaga.gov/government/departments/department-parks-recreation/office-of-recreation/aquatics) when refreshing the manually summarized policies, hours and phone numbers in src/data/visitFacts.js.
+- The browser adds details only to imported directory rows. Listings edited by administrators or submitted by members use their own fields. The refresh never writes to MySQL.

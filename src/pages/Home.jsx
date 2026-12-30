@@ -44,7 +44,7 @@ export default function Home() {
                 key={label}
                 to={'/search?type=' + encodeURIComponent(label)}
               >
-                <img src={image} alt="" />
+                <img src={image} alt="" loading="lazy" decoding="async" />
                 <span>
                   {label}
                   <ArrowUpRight size={20} />

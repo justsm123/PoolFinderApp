@@ -176,6 +176,10 @@ const Footer = () => (
               Download OSM listings
             </a>{' '}
             ·{' '}
+            <a download href="/osmFacts.json">
+              Download facility facts
+            </a>{' '}
+            ·{' '}
             <a
               href="https://opendatacommons.org/licenses/odbl/1-0/"
               target="_blank"

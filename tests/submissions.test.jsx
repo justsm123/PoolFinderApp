@@ -11,7 +11,6 @@ afterEach(() => {
 function open(path, user, data) {
   rs.spyOn(window, 'scrollTo').mockImplementation(() => {});
   const api = rs.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
-    if (url === '/api/visits') return { status: 204 };
     return {
       ok: true,
       status: url === '/api/pools/submit' ? 201 : 200,

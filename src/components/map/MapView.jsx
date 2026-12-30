@@ -81,8 +81,8 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
         <div>
           <h2>Load the interactive map?</h2>
           <p>
-            CARTO receives your IP address and the map area you view. You can
-            keep browsing the pool list without loading tiles.
+            OpenStreetMap receives your IP address and the map area you view.
+            You can keep browsing the pool list without loading tiles.
           </p>
           <button className="btn btn-primary" onClick={() => setConsent(true)}>
             Load map
@@ -98,8 +98,11 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
       zoomControl={true}
     >
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> &copy; CARTO'
-        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        maxZoom={19}
+        updateWhenIdle
+        updateWhenZooming={false}
       />
 
       {poolList.map((pool) => (

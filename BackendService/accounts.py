@@ -1,4 +1,6 @@
 """PoolFinder public API and private admin pages."""
+import gzip
+from functools import lru_cache
 import subprocess
 from pathlib import Path
 import json
@@ -96,28 +98,31 @@ def init_db():
 app.cli.command('init-db')(init_db)
 
 
+@lru_cache(maxsize=1)
+def public_directory(revision):
+    # Only approved, public data is shared. Mutations bump the revision in MySQL.
+    g.cursor.execute("SELECT listing FROM directory_pools WHERE status='approved' ORDER BY position_index,pool_id")
+    payload = ('[' + ','.join(r['listing'] for r in g.cursor) + ']').encode()
+    return payload, gzip.compress(payload, compresslevel=5, mtime=0)
+
+
 @app.get('/api/pools')
 def directory():
     g.cursor.execute('SELECT revision FROM directory_version WHERE id=1')
-    tag = 'directory-' + str(g.cursor.fetchone()['revision'])
-    if request.if_none_match.contains(tag):
-        return '', 304
-    g.cursor.execute("SELECT listing FROM directory_pools WHERE status='approved' ORDER BY position_index,pool_id")
-    return app.response_class('[' + ','.join(r['listing'] for r in g.cursor) + ']',
-                              mimetype='application/json', headers={'ETag': f'"{tag}"'})
-
-
-@app.post('/api/visits')
-def visit():
-    page = g.data.get('page')
-    if not isinstance(page, str) or not re.fullmatch(
-            r'/(?:account|register|submit-pool|dashboard|contact|map|search|my-oasis|pool/[a-zA-Z0-9_-]{1,100}|404)?', page):
-        return jsonify(error='Invalid page'), 400
-    g.cursor.execute('INSERT INTO page_visits (ip_address,page) VALUES (%s,%s)',
-                     (request.remote_addr, page))
-    g.cursor.execute('DELETE FROM page_visits WHERE visited_at < NOW() - INTERVAL 30 DAY')
-    g.db.commit()
-    return '', 204
+    revision = g.cursor.fetchone()['revision']
+    tag = f'directory-{revision}'
+    if request.if_none_match.contains_weak(tag):
+        response = app.response_class(status=304)
+    else:
+        plain, compressed = public_directory(revision)
+        use_gzip = request.accept_encodings.best_match(['gzip', 'identity']) == 'gzip'
+        response = app.response_class(compressed if use_gzip else plain, mimetype='application/json')
+        if use_gzip:
+            response.headers['Content-Encoding'] = 'gzip'
+    response.set_etag(tag, weak=True)
+    response.vary.add('Accept-Encoding')
+    response.headers['Cache-Control'] = 'public, no-cache'
+    return response
 
 
 @app.post('/api/contact')
@@ -161,7 +166,7 @@ def prepare():
     denial = authorize()
     if denial is not None:
         return denial
-    if request.endpoint in ('visit', 'contact'):
+    if request.endpoint == 'contact':
         g.data = request.get_json(silent=True)
         if not isinstance(g.data, dict):
             return jsonify(error='Expected JSON.'), 400
@@ -175,7 +180,7 @@ def cleanup(_error):
 
 @app.after_request
 def no_cache(response):
-    response.headers['Cache-Control'] = 'no-store'
+    response.headers.setdefault('Cache-Control', 'no-store')
     if hasattr(g, 'nonce'):
         response.headers['Content-Security-Policy'] = (
             f"default-src 'none'; style-src 'nonce-{g.nonce}'; script-src 'nonce-{g.nonce}'; "

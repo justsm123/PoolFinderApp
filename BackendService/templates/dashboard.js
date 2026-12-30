@@ -175,9 +175,7 @@ async function refreshCounts() {
     $('#pendingBadge').textContent = '(…)';
   }
 }
-setInterval(refreshCounts, 10000);
 window.addEventListener('focus', refreshCounts);
-document.addEventListener('visibilitychange', refreshCounts);
 if ('BroadcastChannel' in window) {
   const reviews = new BroadcastChannel('pool-review');
   reviews.onmessage = refreshCounts;

@@ -60,6 +60,24 @@ const PoolCard = ({ pool, compact = false }) => {
           flexShrink: 0,
         }}
       >
+        {pool.imageUrl && (
+          <img
+            src={pool.imageUrl}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+            }}
+          />
+        )}
         {/* Decorative water ripple */}
         <div
           style={{
@@ -162,7 +180,9 @@ const PoolCard = ({ pool, compact = false }) => {
             color: '#fff',
           }}
         >
-          {pool.priceDisplay}
+          {pool.priceDisplay?.length > 28
+            ? 'View admission'
+            : pool.priceDisplay}
         </div>
       </div>
 
@@ -198,7 +218,7 @@ const PoolCard = ({ pool, compact = false }) => {
           <Badge type={pool.type} />
         </div>
 
-        <StarRating rating={pool.rating} size="sm" />
+        {pool.rating > 0 && <StarRating rating={pool.rating} size="sm" />}
 
         <p
           style={{
@@ -212,7 +232,7 @@ const PoolCard = ({ pool, compact = false }) => {
           <span>📍</span> {pool.address}
         </p>
 
-        {!compact && (
+        {!compact && pool.description && (
           <p
             style={{
               fontSize: '0.82rem',

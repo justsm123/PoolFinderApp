@@ -1,12 +1,4 @@
 // Storage can throw even on access when the browser blocks site data.
-export function readSession(key) {
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
 export function writeStorage(area, key, value) {
   try {
     if (value === null) window[area].removeItem(key);
