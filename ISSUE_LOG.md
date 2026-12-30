@@ -1,6 +1,21 @@
 # Pool Finder App issue log
 
-## December 29, 2026 review
+## December 30, 2026 review
+
+| Issue | Result |
+| --- | --- |
+| PF-003 | Startup processes the local source snapshot by default. External downloads remain manual. |
+| PF-006 | MySQL stores enriched directory records. The local migration updated 4,775 records and a second preview found zero changes. |
+| PF-013 | Pool banner actions and heading share a left edge. |
+| PF-014 | Contact Us offers account help, category-specific guidance and a remaining character count. |
+| PF-015 | Added request and reset screens. Isolated tests intercepted outgoing mail and verified single use and session revocation. Live delivery needs SMTP configuration. |
+| PF-016 | See on Map shows only the requested listing and its full address. Missing coordinates produce an empty state. |
+| PF-017 | Owners can edit and resubmit rejected listings under the original ID for fresh review. |
+| PF-018 | Leaflet tests check selected marker, map center, popup and return navigation. External tile delivery is separate. |
+| PF-019 | Public app visits record the page path and IP address. The next visit removes records older than 30 days. |
+| PF-020 | Left-aligned the disclaimer in the public app, photo credits and admin dashboard. |
+
+## December 29, 2026 review (historical)
 
 The submitted dashboard counted 10 open and 10 closed issues before this review. The table below distinguishes existing functionality from work completed this round. Feature IDs are tracked separately.
 

@@ -131,13 +131,11 @@ const PoolDetail = () => {
               'linear-gradient(115deg, #001d34, #004660 70%, #006370)',
             position: 'relative',
             overflow: 'hidden',
-            display: 'flex',
-            alignItems: 'flex-end',
           }}
         >
           <div
             className="container"
-            style={{ position: 'relative', zIndex: 1, paddingBottom: 24 }}
+            style={{ position: 'relative', zIndex: 1, padding: '0 24px 24px' }}
           >
             {/* Breadcrumb */}
             <div
@@ -163,8 +161,9 @@ const PoolDetail = () => {
             <div
               style={{
                 display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-end',
+                justifyContent: 'flex-start',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
                 gap: 20,
                 flexWrap: 'wrap',
               }}

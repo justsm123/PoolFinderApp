@@ -1,4 +1,3 @@
-import { visitFacts } from './visitFacts';
 import states from './states.json';
 export const POOL_TYPES = [
   'Public',
@@ -60,7 +59,7 @@ export const getFeaturedPools = () =>
 export let pools = [];
 export let regionCounts = [];
 export function setDirectory(rows) {
-  pools = rows.map(visitFacts);
+  pools = rows;
   regionCounts = Object.entries(states)
     .map(([code, name]) => ({
       code,
@@ -186,4 +185,7 @@ export const filterPools = ({
 };
 
 export const hasCoordinates = (pool) =>
-  Number.isFinite(pool?.lat) && Number.isFinite(pool?.lng);
+  Number.isFinite(pool?.lat) &&
+  Number.isFinite(pool?.lng) &&
+  Math.abs(pool.lat) <= 90 &&
+  Math.abs(pool.lng) <= 180;

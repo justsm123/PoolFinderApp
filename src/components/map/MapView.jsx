@@ -41,8 +41,8 @@ const makeIcon = (pool, isSelected) =>
         <span style="opacity:0.85; font-size:9px;">${'★'.repeat(Math.round(pool.rating))} ${pool.type.split(' ')[0]}</span>
       </div>`,
     iconSize: [90, 42],
-    iconAnchor: [20, 42],
-    popupAnchor: [25, -46],
+    iconAnchor: [4, 42],
+    popupAnchor: [41, -46],
   });
 
 // Component to fit bounds to all pool markers when the search list changes
@@ -50,6 +50,10 @@ const FitMapToPools = ({ poolList, selectedId }) => {
   const map = useMap();
   useEffect(() => {
     const selected = poolList.find((pool) => pool.id === selectedId);
+    map.eachLayer((layer) => {
+      if (layer instanceof L.Marker && layer.options.poolId !== selectedId)
+        layer.closePopup();
+    });
     if (selected) {
       map.setView([selected.lat, selected.lng], 15);
       return;
@@ -75,6 +79,7 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
   const navigate = useNavigate();
   const [consent, setConsent] = useState(false);
 
+  const selected = poolList.find((pool) => pool.id === selectedId);
   if (!consent)
     return (
       <div className="map-consent">
@@ -92,8 +97,8 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
     );
   return (
     <MapContainer
-      center={[20.0, 0.0]}
-      zoom={2}
+      center={selected ? [selected.lat, selected.lng] : [20, 0]}
+      zoom={selected ? 15 : 2}
       style={{ width: '100%', height: '100%', borderRadius: 'inherit' }}
       zoomControl={true}
     >
@@ -109,6 +114,8 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
         <Marker
           key={pool.id}
           title={pool.name}
+          alt={pool.name}
+          poolId={pool.id}
           zIndexOffset={pool.id === selectedId ? 1000 : 0}
           position={[pool.lat, pool.lng]}
           icon={makeIcon(pool, pool.id === selectedId)}
@@ -156,7 +163,7 @@ const MapView = ({ selectedId, onSelect, poolList = [] }) => {
                   margin: '6px 0',
                 }}
               >
-                {pool.address.split(',')[0]}
+                {pool.address}
               </p>
               <div
                 style={{

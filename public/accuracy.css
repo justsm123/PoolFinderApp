@@ -1,11 +1,10 @@
 .accuracy-note {
-  flex: 1 1 22rem;
   max-width: 38rem;
-  margin-left: auto;
+  margin-left: 0;
   color: #305267;
   font-size: 0.9rem;
   line-height: 1.6;
-  text-align: right;
+  text-align: left;
 }
 .accuracy-note a {
   color: #005975;

@@ -499,11 +499,11 @@ input[type='checkbox'] {
 
 footer.wrap { padding: 24px 0; border-top: 1px solid var(--line); }
 .accuracy-note {
-  margin-left: auto;
+  margin-left: 0;
   max-width: 38rem;
   color: #305267;
   font-size: .9rem;
-  text-align: right;
+  text-align: left;
 }
 .accuracy-note a { color: #005975; text-decoration: underline; }
 @media (max-width: 700px) {

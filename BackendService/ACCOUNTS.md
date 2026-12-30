@@ -48,7 +48,7 @@ Edit the ignored BackendService/.env file before starting. Process environment v
 | POOL_DB_HOST, POOL_DB_PORT | Defaults to 127.0.0.1 and 3306 |
 | POOL_PUBLIC_ORIGIN | Required for admin form submissions. Use http://127.0.0.1:3190 locally or the exact public HTTPS origin in production, without a path |
 | POOL_TRUST_PROXY | Default 0. Set to 1 only behind one trusted proxy that overwrites X-Forwarded-For and blocks direct Flask access |
-| POOL_SYNC_ON_START | Default 0. Set to 1 only when the local snapshot should overwrite matching directory rows during initialization |
+| POOL_SYNC_ON_START | Default 1. Set to 0 to skip refreshing a populated directory at initialization |
 
 Run the following with the virtual environment active. Stop any older PoolFinder API first. Each time you run `npm run dev`, it starts its own API on port 8190 (or a free local port if occupied) using the configured MySQL database. If PoolFinder is already running on port 3190, the command prints its URL and exits. Press Ctrl+C in the original terminal before restarting. Keep the same database settings across restarts. If running the API separately, use `npx rsbuild dev` for the frontend alone.
 
@@ -74,7 +74,7 @@ Open http://127.0.0.1:3190/account in Chrome. Use the exact configured origin. S
 
 The public Login button opens /account. Sign up opens /register. Member POST /api/member/register and POST /api/member/login accept only email and password (12–128 characters). GET and PUT /api/member/profile retrieve and save preferences. DELETE /api/member/logout invalidates the member session. All credentials are stored in pool_accounts. The server checks pool_accounts.is_admin and honors disabled admin records after verifying the password. A successful sign-in invalidates previous sessions in this browser. The migration stops on duplicate legacy email addresses to avoid promoting a member by mistake.
 
-Member passwords use Argon2id. Existing scrypt credentials upgrade after successful sign-in. The member cookie expires after 24 hours. A member session cannot authorize dashboard or moderation actions. Favorites and bookings stay browser-local, separated by member ID. Guest lists are separate. Member password recovery remains disabled.
+Member passwords use Argon2id. Existing scrypt credentials upgrade after successful sign-in. The member cookie expires after 24 hours. A member session cannot authorize dashboard or moderation actions. Favorites and bookings stay browser-local, separated by member ID. Guest lists are separate. The login form links to /forgot-password. Set POOL_SMTP_HOST and POOL_SMTP_FROM in BackendService/.env, plus POOL_SMTP_USER and POOL_SMTP_PASSWORD if the mail server requires authentication. POOL_SMTP_PORT defaults to 587 with STARTTLS. Port 465 uses implicit TLS. Set POOL_PUBLIC_ORIGIN to the site serving /reset-password. Links expire after 30 minutes. A successful reset invalidates outstanding links and existing member and admin sessions.
 
 ## Admin access policy
 
@@ -82,7 +82,7 @@ Member passwords use Argon2id. Existing scrypt credentials upgrade after success
 - Each protected request requires pool_accounts.is_admin=1 and an active admin record. To revoke access, set is_admin to 0 and delete that administrator's admin_sessions rows in the same transaction.
 - Login permits five attempts per normalized email and 30 attempts per connecting IP in a 15-minute window. Success clears the email counter. All workers share MySQL counters. State-changing requests require a matching Origin.
 - Protected HTML requests and the legacy /admin/login URL redirect to /account. JSON clients receive 401 or 403 and the login location. The guard covers /api/admin and its children and mutations under /api/pools except the dedicated public POST /api/pools/submit. GET /api/pools remains public. The JSON login endpoint accepts credentials without a session. Logout requires admin access.
-- Contact messages remain public submissions. Page visit logging is disabled. Restrict database access to this data.
+- Contact messages remain public submissions. POST /api/visits records allowlisted public app paths and the client IP in directory_visits. Each accepted visit purges records older than 30 days. Restrict database access to this data.
 
 ## Managing the directory
 
@@ -139,6 +139,7 @@ Send requests to the same origin using the session cookie. Include `Content-Type
 | POST /api/auth/logout | Invalidates the session and clears the cookie. |
 | GET /api/pools | Approved listings only. Excludes review notes, reviewer identity and internal timestamps. |
 | POST /api/pools/submit | Requires a member session. Creates only pending rows. Returns 201 with the reference ID. |
+| GET or POST /api/my-submissions/:id | Only the owner can load and resubmit a rejected listing. A successful POST returns it to pending review. |
 | GET /api/my-submissions | Signed-in member history, including feedback on rejected submissions. Guests receive 401. |
 | GET /api/admin/pools/counts | Live moderation counts. |
 | PATCH /api/admin/pools/:id/approve | Publishes immediately. |

@@ -17,7 +17,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from submissions import submissions
 from members import members, init_members
-from admin import admin, auth, authorize, init_admin
+from admin import admin, auth, authorize, init_admin, same_origin
 from listings import listings, init_listings, changed
 
 load_dotenv(Path(__file__).with_name('.env'), interpolate=False)
@@ -90,7 +90,7 @@ def init_db():
             if field not in columns:
                 run_sql(cursor, f'migrations/contact_{field}.sql')
         cursor.execute('SELECT COUNT(*) FROM directory_pools')
-        if not cursor.fetchone()[0] or os.getenv('POOL_SYNC_ON_START') == '1':
+        if not cursor.fetchone()[0] or os.getenv('POOL_SYNC_ON_START', '1') == '1':
             sync_directory(cursor, apply=True)
         db.commit()
 
@@ -157,6 +157,22 @@ def infer_category(message):
         if re.search(pattern, message, re.I):
             return label
     return 'general'
+
+
+@app.post('/api/visits')
+def visit():
+    if not same_origin():
+        return '', 403
+    data = request.get_json(silent=True)
+    page = data.get('page') if isinstance(data, dict) else None
+    if not isinstance(page, str) or not re.fullmatch(
+            r'/(?:account|register|submit-pool|dashboard|contact|search|map|my-oasis|forgot-password|reset-password|pool/[A-Za-z0-9_-]{1,100})?', page):
+        return '', 400
+    g.cursor.execute('DELETE FROM directory_visits WHERE visited_at < UTC_TIMESTAMP() - INTERVAL 30 DAY')
+    g.cursor.execute('INSERT INTO directory_visits(page,ip_address,visited_at) VALUES (%s,%s,UTC_TIMESTAMP())',
+                     (page, request.remote_addr))
+    g.db.commit()
+    return '', 204
 
 
 @app.before_request

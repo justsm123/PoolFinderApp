@@ -8,9 +8,14 @@ export default function Contact() {
   const [params] = useSearchParams();
   const pool = getPoolById(params.get('pool'));
   const [category, setCategory] = useState(
-    pool || params.get('category') === 'listing' ? 'listing' : 'general',
+    pool || params.get('category') === 'listing'
+      ? 'listing'
+      : params.get('category') === 'account'
+        ? 'account'
+        : 'general',
   );
   const correction = category === 'listing';
+  const [length, setLength] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [ticket, setTicket] = useState(null);
@@ -70,6 +75,7 @@ export default function Contact() {
                   <option value="general">General question</option>
                   <option value="listing">Pool listing or correction</option>
 
+                  <option value="account">Account help</option>
                   <option value="feedback">Feedback</option>
                 </select>
               </label>
@@ -97,16 +103,21 @@ export default function Contact() {
                 Message
                 <textarea
                   name="message"
+                  onChange={(e) => setLength(e.target.value.length)}
+                  aria-describedby="remaining"
                   rows={6}
                   required
                   maxLength={2000}
                   placeholder={
                     correction
                       ? 'What should we change? Include the correct details and a source if you have one.'
-                      : undefined
+                      : category === 'account'
+                        ? 'Describe the problem and any error message. Never include passwords or reset links.'
+                        : undefined
                   }
                 />
               </label>
+              <small id="remaining">{2000 - length} characters remaining</small>
               {error && <p role="alert">{error}</p>}
               <button className="btn btn-primary" disabled={busy}>
                 {busy ? 'Sending…' : 'Send message'}

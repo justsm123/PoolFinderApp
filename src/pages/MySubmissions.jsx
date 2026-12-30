@@ -83,6 +83,11 @@ export default function MySubmissions() {
                     {item.feedback}
                   </p>
                 )}
+                {item.status === 'rejected' && (
+                  <Link to={'/submit-pool?edit=' + encodeURIComponent(item.id)}>
+                    Edit and resubmit
+                  </Link>
+                )}
                 {item.status === 'approved' && (
                   <Link to={'/pool/' + item.id}>View published listing →</Link>
                 )}

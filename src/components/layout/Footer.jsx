@@ -199,15 +199,16 @@ const Footer = () => (
           borderTop: '1px solid var(--border)',
           paddingTop: 24,
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          textAlign: 'left',
           gap: 12,
         }}
       >
         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
           © 2026 PoolFinder · <a href="/photo-credits.html">Photo credits</a>
         </p>
+        <p>We record page paths and IP addresses for 30 days.</p>
         <p className="accuracy-note">
           Proudly built as a student-led initiative. While we strive for
           accuracy, some information may be incomplete or outdated. Found an

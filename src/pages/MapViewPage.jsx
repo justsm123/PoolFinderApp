@@ -1,7 +1,7 @@
 import { hasCoordinates } from '../data/pools';
 import { useDirectoryPage } from '../hooks/useDirectoryPage';
 import { DirectoryPages } from '../components/shared/DirectoryPages';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import MapView from '../components/map/MapView';
@@ -19,18 +19,11 @@ const MapViewPage = () => {
   const { results, loading, searchName, searchLocation, fetchPoolById } =
     usePoolSearchContext();
 
-  const [locQuery, setLocQuery] = useState('');
-
-  // Sync locQuery when searchName changes
-  useEffect(() => {
-    if (
-      searchName &&
-      searchName !== 'All pools' &&
-      searchName !== 'My Location'
-    ) {
-      setLocQuery(searchName); // eslint-disable-line react-hooks/set-state-in-effect
-    }
-  }, [searchName]);
+  const [locQuery, setLocQuery] = useState(
+    requested || ['All pools', 'My Location'].includes(searchName)
+      ? ''
+      : searchName,
+  );
 
   const handleLocationSearch = (e) => {
     e.preventDefault();
@@ -41,13 +34,11 @@ const MapViewPage = () => {
 
   const requestedPool = requested ? fetchPoolById(requested) : null;
   const target = hasCoordinates(requestedPool) ? requestedPool : null;
-  const selectedId = selection === undefined ? target?.id : selection;
+  const selectedId = target?.id ?? selection;
   const listings = useMemo(() => {
-    const mapped = results.filter(hasCoordinates);
-    return target
-      ? [target, ...mapped.filter((pool) => pool.id !== target.id)]
-      : mapped;
-  }, [target, results]);
+    if (requested) return target ? [target] : [];
+    return results.filter(hasCoordinates);
+  }, [requested, target, results]);
   const pagination = useDirectoryPage(listings, 48);
   const selected = pagination.items.find((p) => p.id === selectedId);
 
@@ -115,6 +106,7 @@ const MapViewPage = () => {
                 <input
                   type="text"
                   placeholder="Pool, city, state or ZIP"
+                  aria-label="Search map"
                   value={locQuery}
                   onChange={(e) => setLocQuery(e.target.value)}
                   style={{
@@ -141,10 +133,23 @@ const MapViewPage = () => {
             </form>
 
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              {listings.length} pools ·{' '}
-              <span style={{ color: 'var(--accent-cyan)', fontWeight: 650 }}>
-                {searchName}
-              </span>
+              {requested ? (
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setParams({})}
+                >
+                  Back to map results
+                </button>
+              ) : (
+                <>
+                  {listings.length} pools ·{' '}
+                  <span
+                    style={{ color: 'var(--accent-cyan)', fontWeight: 650 }}
+                  >
+                    {searchName}
+                  </span>
+                </>
+              )}
             </p>
           </div>
 
@@ -177,7 +182,7 @@ const MapViewPage = () => {
               >
                 <LoadingSpinner />
               </div>
-            ) : results.length === 0 ? (
+            ) : listings.length === 0 ? (
               <div
                 style={{
                   padding: '40px 20px',
@@ -186,15 +191,24 @@ const MapViewPage = () => {
                   fontSize: '0.85rem',
                 }}
               >
-                No pools found in this area. Try searching another location.
+                {requested
+                  ? 'This pool has no available map location.'
+                  : 'No pools found in this area. Try searching another location.'}
               </div>
             ) : (
               pagination.items.map((pool) => (
                 <div
                   key={pool.id}
-                  onClick={() =>
-                    setSelectedId(pool.id === selectedId ? null : pool.id)
-                  }
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={selectedId === pool.id}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setSelectedId(pool.id);
+                    }
+                  }}
+                  onClick={() => setSelectedId(pool.id)}
                   style={{
                     padding: '14px 20px',
                     cursor: 'pointer',
@@ -373,6 +387,8 @@ const MapViewPage = () => {
             >
               <LoadingSpinner />
             </div>
+          ) : listings.length === 0 ? (
+            <p role="status">No markers available.</p>
           ) : (
             <MapView
               selectedId={selectedId}

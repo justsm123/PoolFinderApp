@@ -797,6 +797,7 @@ function publicPool(id, name, address, lat, lng, feature, source, website) {
   };
 }
 
+import { visitFacts } from './visitFacts.js';
 export const pools = [
   ...atlanta.map((row) =>
     publicPool(
@@ -872,4 +873,4 @@ export const pools = [
     distance: null,
     example: true,
   })),
-];
+].map(visitFacts);

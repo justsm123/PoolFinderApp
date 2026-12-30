@@ -9,3 +9,11 @@ CREATE TABLE IF NOT EXISTS contact_requests (
     subject VARCHAR(160),
     related VARCHAR(500)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS directory_visits (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    page VARCHAR(110) NOT NULL,
+    ip_address VARCHAR(45) NOT NULL,
+    visited_at DATETIME NOT NULL,
+    INDEX (visited_at)
+) ENGINE=InnoDB;

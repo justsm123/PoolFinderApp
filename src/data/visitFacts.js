@@ -1,5 +1,5 @@
-import osm from '../../public/osmFacts.json';
-import nycTypes from './nycTypes.json';
+import osm from '../../public/osmFacts.json' with { type: 'json' };
+import nycTypes from './nycTypes.json' with { type: 'json' };
 
 const atlanta = {
   'atl-ct': '404-505-3189',
@@ -8,7 +8,7 @@ const atlanta = {
   'atl-wp': '404-658-1436',
 };
 
-// Enrich imported rows at read time, including databases seeded before this snapshot.
+// Enrich snapshot rows before importing them into MySQL.
 export function visitFacts(pool) {
   if (pool.source === 'Atlanta Aquatics' && atlanta[pool.id]) {
     return {

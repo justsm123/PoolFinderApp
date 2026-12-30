@@ -77,3 +77,29 @@ test('See on map keeps the selected pool and offers a way back without loading t
     await screen.findByRole('heading', { level: 1, name: /Martin Natatorium/ }),
   ).toBeVisible();
 });
+
+test('consenting to a pool map displays one matching marker and address', async () => {
+  const { getPoolById } = await import('../src/data/pools');
+  const pool = getPoolById('atl-ct');
+  const { default: L } = await import('leaflet');
+  const center = rs.spyOn(L.Map.prototype, 'setView');
+  openPage('/map?pool=atl-ct');
+  fireEvent.click(await screen.findByRole('button', { name: 'Load map' }));
+  const marker = await screen.findByTitle(pool.name);
+  expect(center).toHaveBeenCalledWith([pool.lat, pool.lng], 15);
+  expect(marker).toHaveClass('selected-pool-marker');
+  expect(document.querySelectorAll('.leaflet-marker-icon')).toHaveLength(1);
+  expect(document.querySelector('.map-selection')).toHaveTextContent(
+    pool.address,
+  );
+  fireEvent.click(marker);
+  expect(document.querySelector('.leaflet-popup-content')).toHaveTextContent(
+    pool.address,
+  );
+});
+
+test('missing pool IDs never substitute an unrelated marker', async () => {
+  openPage('/map?pool=missing');
+  expect(await screen.findByText('No markers available.')).toBeVisible();
+  expect(screen.queryByText('Load map')).toBeNull();
+});

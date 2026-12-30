@@ -109,6 +109,11 @@ export default function Account() {
               My Submissions
             </Link>
           )}
+          {!user && !register && (
+            <Link className="switch" to="/forgot-password">
+              Forgot password?
+            </Link>
+          )}
           {offline && !user && (
             <p role="alert">Couldn’t restore your session. Try reloading.</p>
           )}

@@ -126,3 +126,23 @@ test('signed-out dashboard does not fetch member submissions', async () => {
     false,
   );
 });
+
+test('rejected listing form restores private contact, amenities and photos', async () => {
+  open(
+    '/submit-pool?edit=test-reference',
+    { id: 1 },
+    {
+      name: 'Garden Pool',
+      submitterEmail: 'original@example.org',
+      features: ['Heated'],
+      images: ['https://example.org/one', 'https://example.org/two'],
+    },
+  );
+  expect(await screen.findByDisplayValue('Garden Pool')).toBeVisible();
+  expect(screen.getByDisplayValue('original@example.org')).toBeVisible();
+  expect(screen.getByLabelText('Heated')).toBeChecked();
+  expect(screen.getByLabelText('Image URL 2')).toHaveValue(
+    'https://example.org/two',
+  );
+  expect(screen.getByText('Resubmit for review')).toBeVisible();
+});

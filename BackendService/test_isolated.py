@@ -65,7 +65,14 @@ def check(connect):
     assert json.loads(gzip.decompress(packed.data)) == pools
     assert packed.cache_control.public and packed.cache_control.no_cache
     assert client.get('/api/member/profile').cache_control.no_store
-    assert client.post('/api/visits', json={'page': '/'}).status_code == 404
+    origin = {'Origin': 'https://pool.test'}
+    assert client.post('/api/visits', json={'page': '/'}).status_code == 403
+    assert client.post('/api/visits', headers=origin,json={'page':'/search?q=private'}).status_code == 400
+    assert client.post('/api/visits', headers={**origin,'X-Forwarded-For':'192.0.2.4'},json={'page':'/map'}).status_code == 204
+    with closing(connect()) as db, closing(db.cursor()) as cursor:
+        cursor.execute('SELECT page,ip_address FROM directory_visits')
+        assert cursor.fetchone()==('/map','127.0.0.1')
+    assert next(row for row in pools if row['id']=='atl-ct')['phone']
     print('Directory bytes, original and gzip:', len(gzip.decompress(packed.data)), len(packed.data))
     with closing(connect()) as db, closing(db.cursor()) as cursor:
         cursor.execute("UPDATE directory_pools SET position_index=-1 WHERE position_index=0")
@@ -292,6 +299,23 @@ def check(connect):
         assert other.get(history).json['items']==[]
         assert all(submit_as(other).status_code==201 for _ in range(3))
         assert submit_as(other).status_code==429
+        edit=history+'/'+ref
+        assert other.get(edit).status_code==404
+        assert member.get(edit).json['images']==submission['images']
+        revised={**submission,'hours':'Weekdays','submitterEmail':'revised@example.invalid'}
+        assert other.post(edit,headers=origin,json=revised).status_code==409
+        assert member.post(edit,headers=origin,json=revised).status_code==201
+        assert member.post(edit,headers=origin,json=revised).status_code==409
+        assert member.get(history).json['items'][0]['status']=='pending'
+        assert client.get(review).json['hours']=='Weekdays'
+        with patch.dict(os.environ,POOL_SMTP_HOST='smtp.invalid',POOL_SMTP_FROM='test@example.invalid'), patch('recovery._mail.submit') as mail:
+            assert member_post('forgot-password').status_code==200
+            token=mail.call_args.args[-1].split('#')[1]
+            new=secrets.token_urlsafe(24)
+            assert member_post('reset-password',token=token,password=new).status_code==200
+            assert member.get(history).status_code==401
+            assert member_post('reset-password',token=token,password=new).status_code==400
+            assert member_post('login',password=new).status_code==200
         print('PASS guest and member intake, private queue, publishing, attribution, feedback, isolation, limits')
         assert client.post('/api/pools', headers=origin).status_code == 405
         assert client.post('/admin/logout', headers={'Origin': 'https://other.test'}).status_code == 403

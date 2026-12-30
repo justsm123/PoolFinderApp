@@ -49,3 +49,24 @@ for (const path of ['/', '/search', '/my-oasis']) {
     ).toBeVisible();
   });
 }
+
+test('reset links send the token only to recovery, never to analytics', async () => {
+  openGuest('/reset-password#secret');
+  const request = globalThis.fetch;
+  request.mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
+  fireEvent.change(screen.getByLabelText(/New password/), {
+    target: { value: 'a long password' },
+  });
+  fireEvent.click(screen.getByText('Reset password'));
+  expect(await screen.findByText(/Password changed/)).toBeVisible();
+  expect(
+    request.mock.calls.find(([url]) => url === '/api/visits')[1].body,
+  ).toBe(JSON.stringify({ page: '/reset-password' }));
+  expect(
+    JSON.parse(
+      request.mock.calls.find(
+        ([url]) => url === '/api/member/reset-password',
+      )[1].body,
+    ).token,
+  ).toBe('secret');
+});

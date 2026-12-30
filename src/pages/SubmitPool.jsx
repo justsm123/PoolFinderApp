@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import { useAccount } from '../context/Account';
@@ -67,6 +67,32 @@ function validate(form, values) {
 
 export default function SubmitPool() {
   const { user, pending } = useAccount();
+  const [params] = useSearchParams();
+  const id = params.get('edit');
+  const endpoint = id
+    ? '/api/my-submissions/' + encodeURIComponent(id)
+    : '/api/pools/submit';
+  const [draft, setDraft] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!id || !user) return;
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch(endpoint, { signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const item = await response.json();
+        if (!controller.signal.aborted) {
+          setPhotoCount(Math.max(1, item.images?.length || 0));
+          setDraft(item);
+        }
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    load();
+    return () => controller.abort();
+  }, [id, endpoint, user]);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState(null);
@@ -86,6 +112,11 @@ export default function SubmitPool() {
       'aria-invalid': !!errors[name],
       'aria-describedby': errors[name] ? name + '-error' : undefined,
       ...props,
+      defaultValue:
+        draft?.[name] ??
+        (name.startsWith('photo')
+          ? draft?.images?.[Number(name.slice(5))]
+          : props.defaultValue),
     };
     return (
       <label className={rows ? 'span-two' : ''}>
@@ -137,7 +168,7 @@ export default function SubmitPool() {
     setBusy(true);
     setErrors({});
     try {
-      const response = await fetch('/api/pools/submit', {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -179,6 +210,13 @@ export default function SubmitPool() {
                 Log in
               </Link>
             </section>
+          ) : id && !draft ? (
+            <p role="status">
+              {failed
+                ? 'This listing is unavailable for editing.'
+                : 'Loading listing…'}{' '}
+              <Link to="/dashboard">My Submissions</Link>
+            </p>
           ) : receipt ? (
             <section className="receipt">
               <CheckCircle2 size={42} aria-hidden="true" />
@@ -210,7 +248,12 @@ export default function SubmitPool() {
             <>
               <div className="sub-heading">
                 <div>
-                  <h1>List your pool</h1>
+                  <h1>{id ? 'Edit your pool' : 'List your pool'}</h1>
+                  {draft?.feedback && (
+                    <p className="sub-feedback">
+                      Reviewer feedback: {draft.feedback}
+                    </p>
+                  )}
                   <p>
                     Share your facility with local swimmers. We review every
                     listing before publication.
@@ -326,7 +369,15 @@ export default function SubmitPool() {
                   <div className="sub-checks">
                     {amenities.map((a) => (
                       <label key={a}>
-                        <input type="checkbox" name="amenities" value={a} />
+                        <input
+                          type="checkbox"
+                          name="amenities"
+                          value={a}
+                          defaultChecked={
+                            draft?.features?.includes(a) ||
+                            draft?.amenities?.includes(a)
+                          }
+                        />
                         {labels[a] || a}
                       </label>
                     ))}
@@ -374,7 +425,11 @@ export default function SubmitPool() {
                         : '')}
                   </p>
                   <button className="btn btn-primary" disabled={busy}>
-                    {busy ? 'Submitting…' : 'Submit for review'}
+                    {busy
+                      ? 'Submitting…'
+                      : id
+                        ? 'Resubmit for review'
+                        : 'Submit for review'}
                   </button>
                 </section>
               </form>
